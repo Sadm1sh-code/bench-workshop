@@ -2,6 +2,7 @@
 import type { Library } from '../lib/format';
 import { finishSignIn, GITHUB_CLIENT_ID, LIST_REPO, listedVersion, publishLibrary, signedInAs, startSignIn } from '../lib/publish';
 import { MY_LIB, newer, safetyOf, safetyReport } from '../lib/store';
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
@@ -32,12 +33,12 @@ export function publishWindow(lib: Library, log: (m: string, l?: 'info' | 'warn'
   document.addEventListener('keydown', esc);
   const mine = lib.id === MY_LIB;
   const input = (props: Record<string, any>) => el('input', { className: 'pm-input', ...props }) as HTMLInputElement;
-  const name = input({ type: 'text', value: mine ? '' : lib.name, placeholder: 'e.g. Rain sensor board' });
-  const id = input({ type: 'text', value: mine ? '' : lib.id, placeholder: 'lowercase-with-dashes' });
+  const name = input({ type: 'text', value: mine ? '' : lib.name, placeholder: t('pub_name_ph') });
+  const id = input({ type: 'text', value: mine ? '' : lib.id, placeholder: t('pub_id_ph') });
   const version = input({ type: 'text', value: lib.version });
   const author = input({ type: 'text', value: lib.author === 'me' ? signedInAs() ?? '' : lib.author });
-  const category = input({ type: 'text', value: lib.category && lib.category !== 'My boards' ? lib.category : '', placeholder: 'Displays, Sensors, Boards...' });
-  const desc = el('textarea', { className: 'pm-input', rows: 3, value: mine ? '' : lib.description, placeholder: 'What it is and what it is for' }) as HTMLTextAreaElement;
+  const category = input({ type: 'text', value: lib.category && lib.category !== 'My boards' ? lib.category : '', placeholder: t('pub_cat_ph') });
+  const desc = el('textarea', { className: 'pm-input', rows: 3, value: mine ? '' : lib.description, placeholder: t('pub_desc_ph') }) as HTMLTextAreaElement;
   name.oninput = () => {
     if (mine && !id.dataset.touched) id.value = name.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
   };
@@ -45,7 +46,7 @@ export function publishWindow(lib: Library, log: (m: string, l?: 'info' | 'warn'
   const picks = lib.parts.map((p) => ({ p, box: input({ type: 'checkbox', checked: true }) }));
   const status = el('div', { className: 'pm-note' });
   const signBox = el('div', { className: 'pm-row' });
-  const goBtn = el('button', { className: 'primary', textContent: 'Publish' }) as HTMLButtonElement;
+  const goBtn = el('button', { className: 'primary', textContent: t('pub_publish') }) as HTMLButtonElement;
 
   const build = (): Library => ({
     ...lib,
@@ -67,7 +68,7 @@ export function publishWindow(lib: Library, log: (m: string, l?: 'info' | 'warn'
     signBox.replaceChildren(
       el('span', { textContent: who ? `Signed in to GitHub as ${who}` : 'Publishing opens a pull request on GitHub: sign in first.' }),
       el('span', { style: 'flex:1' }),
-      ...(who ? [] : [el('button', { textContent: 'Sign in with GitHub', disabled: !GITHUB_CLIENT_ID, title: GITHUB_CLIENT_ID ? '' : 'not set up in this build yet', onclick: signIn })]),
+      ...(who ? [] : [el('button', { textContent: t('pub_sign_in'), disabled: !GITHUB_CLIENT_ID, title: GITHUB_CLIENT_ID ? '' : t('pub_not_setup'), onclick: signIn })]),
     );
     goBtn.disabled = !who;
     if (who && !author.value) author.value = who;
@@ -78,8 +79,8 @@ export function publishWindow(lib: Library, log: (m: string, l?: 'info' | 'warn'
       signBox.replaceChildren(
         el('span', {}, 'On GitHub, enter the code ', el('b', { textContent: d.user_code, style: 'font-size:16px;letter-spacing:2px' })),
         el('span', { style: 'flex:1' }),
-        el('button', { textContent: 'Copy code', onclick: () => navigator.clipboard?.writeText(d.user_code) }),
-        el('button', { className: 'primary', textContent: 'Open GitHub', onclick: () => openLink(d.verification_uri) }),
+        el('button', { textContent: t('pub_copy_code'), onclick: () => navigator.clipboard?.writeText(d.user_code) }),
+        el('button', { className: 'primary', textContent: t('pub_open_github'), onclick: () => openLink(d.verification_uri) }),
       );
       openLink(d.verification_uri);
       await finishSignIn(d, () => cancelled);
@@ -117,24 +118,24 @@ export function publishWindow(lib: Library, log: (m: string, l?: 'info' | 'warn'
   };
 
   const grid = el('div', { className: 'pm-grid' },
-    el('label', { className: 'pm-field' }, el('span', { textContent: 'Name' }), name),
-    el('label', { className: 'pm-field' }, el('span', { textContent: 'Id (unique on the list)' }), id),
-    el('label', { className: 'pm-field' }, el('span', { textContent: 'Version' }), version),
-    el('label', { className: 'pm-field' }, el('span', { textContent: 'Author' }), author),
-    el('label', { className: 'pm-field' }, el('span', { textContent: 'Category' }), category));
+    el('label', { className: 'pm-field' }, el('span', { textContent: t('pub_name') }), name),
+    el('label', { className: 'pm-field' }, el('span', { textContent: t('pub_id') }), id),
+    el('label', { className: 'pm-field' }, el('span', { textContent: t('pub_version') }), version),
+    el('label', { className: 'pm-field' }, el('span', { textContent: t('pub_author') }), author),
+    el('label', { className: 'pm-field' }, el('span', { textContent: t('pub_category') }), category));
   back.append(el('div', { className: 'modal pm-window' },
     el('div', { className: 'modal-head' },
-      el('div', { className: 'modal-title', textContent: 'Publish to the library list' }),
+      el('div', { className: 'modal-title', textContent: t('pub_title') }),
       el('div', { className: 'modal-sub', textContent: `Everyone can then install it from Libraries. It goes to ${LIST_REPO} as a pull request: it is safety-checked and read by a person before it's on the list.` }),
       el('button', { className: 'modal-x', textContent: '×', onclick: close })),
     el('div', { className: 'pm-body' },
       grid,
-      el('label', { className: 'pm-field' }, el('span', { textContent: 'Description' }), desc),
-      el('div', { className: 'pm-field' }, el('span', { textContent: 'Parts in it' }),
+      el('label', { className: 'pm-field' }, el('span', { textContent: t('pub_desc') }), desc),
+      el('div', { className: 'pm-field' }, el('span', { textContent: t('pub_parts_in_it') }),
         ...picks.map((x) => el('label', { className: 'pm-row' }, x.box, el('span', { textContent: `${x.p.name}${x.p.glb ? ' (with 3D model)' : ''}` })))),
       signBox,
       status),
-    el('div', { className: 'lib-foot' }, el('span', { style: 'flex:1' }), el('button', { textContent: 'Cancel', onclick: close }), goBtn)));
+    el('div', { className: 'lib-foot' }, el('span', { style: 'flex:1' }), el('button', { textContent: t('pub_cancel'), onclick: close }), goBtn)));
   document.body.append(back);
   back.onclick = (e) => e.target === back && close();
   // an update: suggest the next version if this one is already on the list

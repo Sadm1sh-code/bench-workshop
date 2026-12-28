@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { PartType, PinDef, V3 } from './types';
 import type { PartView } from '../views';
+import { t } from '../i18n';
 
 const P = 0.254; // 0.1 inch
 const TOP = 0.85; // the board's height, cm
@@ -109,11 +110,11 @@ function topTexture(p: Record<string, any>, holes: ReturnType<typeof breadboardH
 
 export const breadboard: PartType = {
   id: 'breadboard',
-  name: 'Breadboard',
-  category: 'Electronics',
-  description: 'A solderless breadboard. Each column\'s holes a-e are joined, and f-j (a chip sits across the middle channel); the rails along the sides are each joined end to end (+ and - for power). Plug wires into any hole, and put parts on it with their legs over holes: those legs are joined to the holes they sit in.',
+  name: t('part_breadboard'),
+  category: t('cat_electronics'),
+  description: t('desc_breadboard'),
   swatch: '#f1f0ea',
-  params: [{ key: 'size', label: 'Size', kind: 'select', options: Object.entries(SIZES).map(([value, s]) => ({ value, label: s.label })) }],
+  params: [{ key: 'size', label: t('param_size'), kind: 'select', options: Object.entries(SIZES).map(([value, s]) => ({ value, label: value === 'mini' ? t('bb_size_mini') : value === 'half' ? t('bb_size_half') : t('bb_size_full') })) }],
   defaults: { size: 'half' },
   build: (p) => {
     const s = sizeOf(p);

@@ -9,18 +9,19 @@ import type { BodyDef, PartBuild, PartType, Q4, V3 } from './types';
 import { ELASTIC, FROM_BLOCK, flexBuild, longest } from './elastic';
 import { MAGNETS } from './magnets';
 import { HEAT_PARTS, materialChoices } from './heat';
+import { t } from '../i18n';
 
 const MATERIALS: Record<string, { label: string; density: number }> = {
-  plastic: { label: 'Plastic / PLA (1.24 g/cm3)', density: 1.24 },
-  wood: { label: 'Wood / plywood (0.6)', density: 0.6 },
-  aluminium: { label: 'Aluminium (2.7)', density: 2.7 },
-  steel: { label: 'Steel (7.85)', density: 7.85 },
-  foam: { label: 'Foam (0.05)', density: 0.05 },
-  cardboard: { label: 'Cardboard (0.7)', density: 0.7 },
-  acrylic: { label: 'Acrylic, clear (1.18)', density: 1.18 },
-  graphite: { label: 'Clay-graphite (crucibles, 1.8)', density: 1.8 },
-  ceramic: { label: 'Ceramic / fire brick (2.3)', density: 2.3 },
-  glass: { label: 'Borosilicate glass (2.23)', density: 2.23 },
+  plastic: { label: t('mat_plastic'), density: 1.24 },
+  wood: { label: t('mat_wood'), density: 0.6 },
+  aluminium: { label: t('mat_aluminium'), density: 2.7 },
+  steel: { label: t('mat_steel'), density: 7.85 },
+  foam: { label: t('mat_foam'), density: 0.05 },
+  cardboard: { label: t('mat_cardboard'), density: 0.7 },
+  acrylic: { label: t('mat_acrylic'), density: 1.18 },
+  graphite: { label: t('mat_graphite'), density: 1.8 },
+  ceramic: { label: t('mat_ceramic'), density: 2.3 },
+  glass: { label: t('mat_glass'), density: 2.23 },
 };
 /** clear acrylic or glass: see-through, and slippery (polished) */
 function clearIf<T extends THREE.Object3D>(o: T, material: string): T {
@@ -49,13 +50,32 @@ function steely(build: PartBuild, material: string): PartBuild {
   return build;
 }
 
+const elastLabel = (v: string) => ({
+  springSteel: t('elast_springSteel'),
+  stainless: t('elast_stainless'),
+  phosphorBronze: t('elast_phosphorBronze'),
+  brass: t('elast_brass'),
+  steel: t('elast_steel'),
+  aluminium: t('elast_aluminium'),
+  pla: t('elast_pla'),
+  petg: t('elast_petg'),
+  nylon: t('elast_nylon'),
+  tpu: t('elast_tpu'),
+  rubber: t('elast_rubber'),
+  wood: t('elast_wood'),
+  plywood: t('elast_plywood'),
+  acrylic: t('elast_acrylic'),
+  cardboard: t('elast_cardboard'),
+  foam: t('elast_foam'),
+}[v] ?? v);
+
 /** "Bends": rigid (as always), as its own material, or as a springy one (parts/elastic.ts) */
 const bendParam = {
-  key: 'flex', label: 'Bends (elastic)', kind: 'select' as const,
+  key: 'flex', label: t('param_bends'), kind: 'select' as const,
   options: [
-    { value: 'rigid', label: 'No: rigid' },
-    { value: 'bends', label: 'Yes, as its material' },
-    ...['springSteel', 'petg', 'nylon', 'tpu', 'rubber', 'foam'].map((v) => ({ value: v, label: `Yes, like ${ELASTIC[v].label.toLowerCase()}` })),
+    { value: 'rigid', label: t('bends_no') },
+    { value: 'bends', label: t('bends_mat') },
+    ...['springSteel', 'petg', 'nylon', 'tpu', 'rubber', 'foam'].map((v) => ({ value: v, label: t('bends_like', { what: elastLabel(v).toLowerCase() }) })),
   ],
 };
 const bendingOf = (p: Record<string, any>) => (!p.flex || p.flex === 'rigid' ? null : ELASTIC[p.flex === 'bends' ? FROM_BLOCK[p.material] ?? 'pla' : p.flex] ?? null);
@@ -78,17 +98,17 @@ function bendyBlock(p: Record<string, any>): PartBuild {
 
 const block: PartType = {
   id: 'block',
-  name: 'Block',
-  category: 'Structure',
-  description: 'A solid block. Glue things onto it, or use it as a body, a base or a weight. "Bends" makes it elastic: it bends along its longest side and springs back, as stiff as its material and shape make it (a ruler, a leaf spring, a diving board); bent too far it stays bent, or snaps if brittle.',
+  name: t('part_block'),
+  category: t('cat_structure'),
+  description: t('desc_block'),
   swatch: '#c98a4b',
   params: [
-    { key: 'w', label: 'Width', kind: 'number', min: 0.2, max: 200, step: 0.1, unit: 'cm' },
-    { key: 'h', label: 'Height', kind: 'number', min: 0.1, max: 200, step: 0.1, unit: 'cm' },
-    { key: 'd', label: 'Depth', kind: 'number', min: 0.2, max: 200, step: 0.1, unit: 'cm' },
-    { key: 'material', label: 'Material', kind: 'select', options: materialOptions },
+    { key: 'w', label: t('param_w'), kind: 'number', min: 0.2, max: 200, step: 0.1, unit: 'cm' },
+    { key: 'h', label: t('param_h'), kind: 'number', min: 0.1, max: 200, step: 0.1, unit: 'cm' },
+    { key: 'd', label: t('param_d'), kind: 'number', min: 0.2, max: 200, step: 0.1, unit: 'cm' },
+    { key: 'material', label: t('param_material'), kind: 'select', options: materialOptions },
     bendParam,
-    { key: 'color', label: 'Colour', kind: 'color' },
+    { key: 'color', label: t('param_colour'), kind: 'color' },
   ],
   defaults: { w: 6, h: 3, d: 4, material: 'wood', flex: 'rigid', color: '#c98a4b' },
   build: (p) => steely(bendingOf(p) ? bendyBlock(p) : {
@@ -108,24 +128,24 @@ const block: PartType = {
 const plate: PartType = {
   ...block,
   id: 'plate',
-  name: 'Plate',
-  description: 'A flat sheet (a chassis, a deck, a bracket). Same as a block, just thin. "Bends" makes it springy: a thin strip bends easily across its flat side and hardly at all on edge, as a real one does.',
+  name: t('part_plate'),
+  description: t('desc_plate'),
   swatch: '#8fa3b8',
   defaults: { w: 12, h: 0.3, d: 9, material: 'plastic', flex: 'rigid', color: '#8fa3b8' },
 };
 
 const rod: PartType = {
   id: 'rod',
-  name: 'Rod',
-  category: 'Structure',
-  description: 'A round rod or post, standing up from where it is placed. "Bends" makes it elastic: a wire, a whip, a flexible antenna.',
+  name: t('part_rod'),
+  category: t('cat_structure'),
+  description: t('desc_rod'),
   swatch: '#b0b6c2',
   params: [
     { key: 'r', label: 'Radius', kind: 'number', min: 0.05, max: 50, step: 0.05, unit: 'cm' },
     { key: 'len', label: 'Length', kind: 'number', min: 0.2, max: 300, step: 0.1, unit: 'cm' },
-    { key: 'material', label: 'Material', kind: 'select', options: materialOptions },
+    { key: 'material', label: t('param_material'), kind: 'select', options: materialOptions },
     bendParam,
-    { key: 'color', label: 'Colour', kind: 'color' },
+    { key: 'color', label: t('param_colour'), kind: 'color' },
   ],
   defaults: { r: 0.4, len: 8, material: 'aluminium', flex: 'rigid', color: '#b0b6c2' },
   build: (p) => steely(bendingOf(p) ? flexBuild({
@@ -148,14 +168,14 @@ const rod: PartType = {
 
 const ball: PartType = {
   id: 'ball',
-  name: 'Ball',
-  category: 'Structure',
-  description: 'A ball: to roll, to throw at your robot, or as a test load.',
+  name: t('part_ball'),
+  category: t('cat_structure'),
+  description: t('desc_ball'),
   swatch: '#e05d5d',
   params: [
     { key: 'r', label: 'Radius', kind: 'number', min: 0.1, max: 50, step: 0.1, unit: 'cm' },
-    { key: 'material', label: 'Material', kind: 'select', options: materialOptions },
-    { key: 'color', label: 'Colour', kind: 'color' },
+    { key: 'material', label: t('param_material'), kind: 'select', options: materialOptions },
+    { key: 'color', label: t('param_colour'), kind: 'color' },
   ],
   defaults: { r: 2, material: 'plastic', color: '#e05d5d' },
   build: (p) => steely({
@@ -175,16 +195,16 @@ const ball: PartType = {
 
 const cup: PartType = {
   id: 'cup',
-  name: 'Cup',
-  category: 'Structure',
-  description: 'An open cup: a floor and a round wall, hollow inside, to hold water (a Water part placed on its floor, or poured from the hand while running) or small things. Water sloshes in it and weighs on it; a full cup is top-heavy.',
+  name: t('part_cup'),
+  category: t('cat_structure'),
+  description: t('desc_cup'),
   swatch: '#e02828',
   params: [
     { key: 'dia', label: 'Diameter (outside)', kind: 'number', min: 1, max: 60, step: 0.1, unit: 'cm' },
     { key: 'h', label: 'Height', kind: 'number', min: 1, max: 60, step: 0.1, unit: 'cm' },
     { key: 't', label: 'Wall', kind: 'number', min: 0.1, max: 3, step: 0.05, unit: 'cm' },
-    { key: 'material', label: 'Material', kind: 'select', options: materialOptions },
-    { key: 'color', label: 'Colour', kind: 'color' },
+    { key: 'material', label: t('param_material'), kind: 'select', options: materialOptions },
+    { key: 'color', label: t('param_colour'), kind: 'color' },
   ],
   defaults: { dia: 7, h: 8, t: 0.25, material: 'plastic', color: '#e02828' },
   build: (p) => {
@@ -225,19 +245,19 @@ const cup: PartType = {
 
 const chamber: PartType = {
   id: 'chamber',
-  name: 'Sealed chamber (clear box)',
-  category: 'Structure',
-  description: 'A clear box with a lid: put things in it (a Water part of dry ice, iodine on a hot plate, two dishes of ammonia and hydrochloric acid) and watch the gases they give off. Shut, it keeps its gas in and the gauge on the front shows the pressure; latches hold the lid down until the gas pushes harder than they can take, then it pops. Lift the lid off by hand (grab it) to open it, and put it back to close it. Without latches (0) the lid only rests there, held down by its weight, and rattles like a pot lid.',
+  name: t('part_chamber'),
+  category: t('cat_structure'),
+  description: t('desc_chamber'),
   swatch: '#9ec9e6',
   params: [
     { key: 'w', label: 'Width (inside)', kind: 'number', min: 4, max: 80, step: 0.5, unit: 'cm' },
     { key: 'h', label: 'Height (inside)', kind: 'number', min: 4, max: 80, step: 0.5, unit: 'cm' },
     { key: 'd', label: 'Depth (inside)', kind: 'number', min: 4, max: 80, step: 0.5, unit: 'cm' },
     { key: 't', label: 'Wall', kind: 'number', min: 0.3, max: 2, step: 0.05, unit: 'cm' },
-    { key: 'material', label: 'Material', kind: 'select', options: materialOptions },
+    { key: 'material', label: t('param_material'), kind: 'select', options: materialOptions },
     { key: 'lid', label: 'Lid on', kind: 'bool' },
     { key: 'burst', label: 'Latches hold up to (over the air)', kind: 'number', min: 0, max: 1000, step: 5, unit: 'kPa' },
-    { key: 'color', label: 'Colour', kind: 'color' },
+    { key: 'color', label: t('param_colour'), kind: 'color' },
   ],
   defaults: { w: 20, h: 16, d: 14, t: 0.5, material: 'acrylic', lid: true, burst: 40, color: '#cfe6f5' },
   build: (p) => {
@@ -306,9 +326,9 @@ const chamber: PartType = {
 
 const water: PartType = {
   id: 'water',
-  name: 'Water (or any material)',
-  category: 'Structure',
-  description: 'Stuff put in before the run: water, oil, honey, mercury, a metal, sand, salt... Place it on the floor inside a cup, a tank, a tray or a crucible, sized to fit (round or square). At Run a liquid turns into drops that flow, slosh and weigh on whatever holds them; a powder into grains that heap; something solid at its temperature (copper at room temperature, ice below 0 C) into one solid piece. Set how hot it starts: water at -10 C is ice, copper at 1150 C is molten. While running, the Water menu lets the hand pour more.',
+  name: t('part_water'),
+  category: t('cat_structure'),
+  description: t('desc_water'),
   swatch: '#2a7fd4',
   params: [
     { key: 'material', label: 'Material', kind: 'select', options: materialChoices },
@@ -344,9 +364,9 @@ const water: PartType = {
 
 const wheel: PartType = {
   id: 'wheel',
-  name: 'Wheel',
-  category: 'Motion',
-  description: 'A rubber-tyred wheel. Put it on a motor hub or a servo horn: its axle lines up with the face you put it on.',
+  name: t('part_wheel'),
+  category: t('cat_motion'),
+  description: t('desc_wheel'),
   swatch: '#30333a',
   params: [
     { key: 'r', label: 'Radius', kind: 'number', min: 0.5, max: 30, step: 0.1, unit: 'cm' },
@@ -376,9 +396,9 @@ const wheel: PartType = {
 
 const caster: PartType = {
   id: 'caster',
-  name: 'Ball caster',
-  category: 'Motion',
-  description: 'A slippery ball under a small holder: the third "wheel" of a two-wheeled robot.',
+  name: t('part_caster'),
+  category: t('cat_motion'),
+  description: t('desc_caster'),
   swatch: '#9aa0aa',
   params: [{ key: 'r', label: 'Ball radius', kind: 'number', min: 0.3, max: 3, step: 0.05, unit: 'cm' }],
   defaults: { r: 0.8 },
@@ -430,7 +450,7 @@ function servoType(s: ServoSpec): PartType {
   return {
     id: s.id,
     name: s.name,
-    category: 'Motion',
+    category: t('cat_motion'),
     description: s.description,
     swatch: s.color,
     params: [{ key: 'start', label: 'Horn angle at start', kind: 'number', min: -90, max: 90, step: 1, unit: 'deg' }],
@@ -496,16 +516,16 @@ function servoType(s: ServoSpec): PartType {
 
 const sg90 = servoType({
   id: 'servo-sg90',
-  name: 'Servo SG90 (micro)',
-  description: 'The common 9 g micro servo: 1.8 kg*cm at 4.8 V, 180 deg travel. Glue things to its horn to move them.',
+  name: t('part_sg90'),
+  description: t('desc_sg90'),
   w: 2.3, h: 2.25, d: 1.22, ear: 0.45, earY: 1.6, shaftX: 0.55, boss: 0.4, horn: 1.6,
   mass: 9, torque: 1.8, speed: 10.5, volts: 4.8, color: '#3d6fd8',
   model: 'SG90', sticker: '#1d4fb8', clear: true,
 });
 const mg996 = servoType({
   id: 'servo-mg996r',
-  name: 'Servo MG996R (standard)',
-  description: 'A standard-size metal-gear servo: 10 kg*cm at 6 V, 55 g. For arms and legs that lift real weight.',
+  name: t('part_mg996'),
+  description: t('desc_mg996'),
   w: 4.07, h: 3.78, d: 1.97, ear: 0.7, earY: 2.8, shaftX: 1.0, boss: 0.5, horn: 2.4,
   mass: 55, torque: 10, speed: 7.5, volts: 6, color: '#202226',
   model: 'MG996R', sticker: '#2c5fd1', metalSpline: true,
@@ -513,9 +533,9 @@ const mg996 = servoType({
 
 const ttMotor: PartType = {
   id: 'motor-tt',
-  name: 'Gear motor (TT, 1:48)',
-  description: 'The yellow hobby gear motor: about 200 rpm and 0.8 kg*cm at 6 V. Put a wheel on its hub.',
-  category: 'Motion',
+  name: t('part_ttmotor'),
+  description: t('desc_ttmotor'),
+  category: t('cat_motion'),
   swatch: '#e8c547',
   params: [],
   defaults: {},
@@ -569,14 +589,14 @@ const ttMotor: PartType = {
 
 const protoBoard: PartType = {
   id: 'board-proto',
-  name: 'Circuit board (blank)',
-  category: 'Boards',
-  description: 'A plain board of any size, standing in for electronics you will add later.',
+  name: t('part_protoboard'),
+  category: t('cat_boards'),
+  description: t('desc_protoboard'),
   swatch: '#2f7d4f',
   params: [
     { key: 'w', label: 'Width', kind: 'number', min: 1, max: 50, step: 0.1, unit: 'cm' },
     { key: 'd', label: 'Depth', kind: 'number', min: 1, max: 50, step: 0.1, unit: 'cm' },
-    { key: 'color', label: 'Colour', kind: 'color' },
+    { key: 'color', label: t('param_colour'), kind: 'color' },
   ],
   defaults: { w: 5, d: 7, color: '#2f7d4f' },
   build: (p) => ({
@@ -611,4 +631,4 @@ export function unregisterParts(ids: string[]) {
     PART_BY_ID.delete(id);
   }
 }
-export const CATEGORIES = ['Structure', 'Heat', 'Magnets', 'Motion', 'Power', 'Boards', 'Electronics', 'Modules', 'Sensors', 'Courses', 'My boards'];
+export const CATEGORIES = [t('cat_structure'), t('cat_heat'), t('cat_magnets'), t('cat_motion'), t('cat_power'), t('cat_boards'), t('cat_electronics'), t('cat_modules'), t('cat_sensors'), t('cat_courses'), t('cat_my_boards')];

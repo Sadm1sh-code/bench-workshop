@@ -1,6 +1,7 @@
 // Sound out: an I2S amplifier board (MAX98357A) and a speaker for it. What they do: elec/audio.ts.
 import { boxMesh, cylMesh, group, headerRow } from './geo';
 import type { PartType, PinDef } from './types';
+import { t } from '../i18n';
 
 const P = 0.254;
 
@@ -9,9 +10,9 @@ const P = 0.254;
  *  screw terminal on the far edge. */
 export const i2sAmp: PartType = {
   id: 'i2s-amp',
-  name: 'Speaker amp (MAX98357A, I2S)',
-  category: 'Electronics',
-  description: 'A 3 W amplifier that plays sound sent over I2S by an ESP32 (ESP_I2S.h, or driver/i2s.h): wire BCLK, LRC (WS) and DIN to the pins the program sets, VIN to 3.3-5 V, and a Speaker to its + and - terminals. GAIN unwired: 9 dB; to GND: 12 dB; to VIN: 6 dB. SD unwired plays left and right mixed; to VIN: left only; to GND: off. Up to about 0.65 A at full volume from 5 V.',
+  name: t('part_i2samp'),
+  category: t('cat_electronics'),
+  description: t('desc_i2samp'),
   swatch: '#2b2b6e',
   params: [],
   defaults: {},
@@ -50,9 +51,9 @@ export const i2sAmp: PartType = {
 /** A small speaker: 40 mm, 4 ohm, 3 W, face up. */
 export const speaker: PartType = {
   id: 'speaker',
-  name: 'Speaker (40 mm, 4 ohm)',
-  category: 'Electronics',
-  description: 'A 40 mm, 4 ohm, 3 W speaker, face up. Wire its + and - to a Speaker amp (MAX98357A): the sound comes from where it sits (the bench\'s microphones hear it from there). Straight on a board pin it would draw far more than a pin can give: use an amp.',
+  name: t('part_speaker'),
+  category: t('cat_electronics'),
+  description: t('desc_speaker'),
   swatch: '#26282c',
   params: [],
   defaults: {},

@@ -6,6 +6,7 @@ import { CHEM, rateFactor } from '../parts/power';
 import type { PartView } from '../views';
 import type { Project } from '../project';
 import type { Circuit, Device } from './circuit';
+import { t } from '../i18n';
 import { name, type DeviceHooks, type DeviceMaker } from './devices';
 
 /** what everything on this source's + net draws, by their own estimates (A) */
@@ -78,7 +79,7 @@ function batteryDevice(v: PartView, spec: Spec, hooks?: DeviceHooks, project?: P
       const left = l ? soc * l.hours : amps > 0.0005 ? soc * hoursAt(cellAmps(amps)) : Infinity;
       return [
         `${volts.toFixed(2)} V`, `${(amps * 1000).toFixed(0)} mA`,
-        `${(soc * 100).toFixed(soc < 0.1 ? 1 : 0)}% charged${Number.isFinite(left) ? `, about ${hm(left)} left` : ''}`,
+        t('bat_charged', { pct: (soc * 100).toFixed(soc < 0.1 ? 1 : 0), left: Number.isFinite(left) ? t('bat_left', { time: hm(left) }) : '' }),
         ...(l ? [`averaging ${(l.avgOut * 1000).toFixed(0)} mA: a full charge lasts about ${hm(l.hours)}`] : []),
       ];
     },
@@ -95,7 +96,7 @@ function batteryDevice(v: PartView, spec: Spec, hooks?: DeviceHooks, project?: P
       if (!l || !hooks) return;
       hooks.log(`${name(v)}: the parts averaged ${(l.avgOut * 1000).toFixed(0)} mA over ${secs.toFixed(0)} s (peak ${peak.toFixed(2)} A). Doing that, a full charge lasts about ${hm(l.hours)}${l.mAh < spec.mAh * 0.95 ? ` (at that current it gives about ${l.mAh} of its ${spec.mAh} mAh)` : ''}. It has ${now.toFixed(1)} % left${speed > 1 ? ` (battery time ${speed}x)` : ''}.`);
     },
-    controls: () => [{ label: 'Charge (%)', min: 0, max: 100, step: 1, get: () => Math.round(soc * 100), set: (x) => { soc = x / 100; off = false; } }],
+    controls: () => [{ label: t('param_charge_ui'), min: 0, max: 100, step: 1, get: () => Math.round(soc * 100), set: (x) => { soc = x / 100; off = false; } }],
     power: () => ({ volts, amps, maxA: spec.maxA, open: off || soc <= 0 ? 0 : spec.regulated ?? spec.cells * ch.curve(Math.max(0, soc)) }),
     // (for scripted tests and the API: the run's average and how long a full charge lasts at it)
     life: () => { const l = life(); return l ? { avgA: l.avgOut, hours: l.hours, mAh: l.mAh, peakA: peak, secs } : null; },

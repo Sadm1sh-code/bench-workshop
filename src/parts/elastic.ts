@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { boxMesh, cylMesh, group, mat, mesh } from './geo';
 import type { BodyDef, ColliderDef, EscapementDef, JointDef, MechDef, PartType, V3 } from './types';
 import { escGeometry, leverGeometry, type EscGeom, type LeverGeom, type P2 } from '../escape2d';
+import { t } from '../i18n';
 
 /** an elastic material: E and G in GPa, stresses in MPa, density g/cm^3; zeta: how fast it stops
  *  ringing (share of critical damping); brittle: it snaps instead of bending for good */
@@ -252,16 +253,16 @@ function helixGeometry(c: ReturnType<typeof coilSpring>, h: number) {
 
 export const coilSpringPart: PartType = {
   id: 'coil-spring',
-  name: 'Coil spring',
-  category: 'Motion',
-  description: 'A coil spring: squeeze or stretch it and it pushes back, as stiff as its wire, size and material make it (k = G d^4 / 8 D^3 n). Glue things to its top end (click the top) and its bottom sits on what you put it on. Squeezed until its coils touch, it stops; pushed past what its wire can take it takes a set (comes back shorter), a 3D-printed one snaps. An extension spring pulls instead: its coils start closed. Its settings show its rate (N/mm) and how far it goes before taking a set.',
+  name: t('part_coilspring'),
+  category: t('cat_motion'),
+  description: t('desc_coilspring'),
   swatch: '#b9c2cc',
   params: [
-    { key: 'type', label: 'Kind', kind: 'select', options: [{ value: 'compression', label: 'Compression (pushes)' }, { value: 'extension', label: 'Extension (pulls)' }] },
-    { key: 'wire', label: 'Wire thickness', kind: 'number', min: 0.1, max: 10, step: 0.05, unit: 'mm' },
-    { key: 'od', label: 'Outside diameter', kind: 'number', min: 1, max: 100, step: 0.5, unit: 'mm' },
-    { key: 'length', label: 'Free length', kind: 'number', min: 2, max: 500, step: 1, unit: 'mm' },
-    { key: 'turns', label: 'Active coils', kind: 'number', min: 1, max: 60, step: 0.5 },
+    { key: 'type', label: t('param_kind'), kind: 'select', options: [{ value: 'compression', label: t('param_spring_comp') }, { value: 'extension', label: t('param_spring_ext') }] },
+    { key: 'wire', label: t('param_wire_thick'), kind: 'number', min: 0.1, max: 10, step: 0.05, unit: 'mm' },
+    { key: 'od', label: t('param_od'), kind: 'number', min: 1, max: 100, step: 0.5, unit: 'mm' },
+    { key: 'length', label: t('param_free_len'), kind: 'number', min: 2, max: 500, step: 1, unit: 'mm' },
+    { key: 'turns', label: t('param_coils'), kind: 'number', min: 1, max: 60, step: 0.5 },
     { key: 'material', label: 'Material', kind: 'select', options: elasticOptions(['springSteel', 'stainless', 'phosphorBronze', 'brass', 'petg', 'pla', 'nylon', 'tpu']) },
     { key: 'color', label: 'Colour', kind: 'color' },
   ],
@@ -365,18 +366,18 @@ function wheelGeometry(teeth: number, m: number, t: number, escape = false) {
 
 export const mainspringPart: PartType = {
   id: 'mainspring',
-  name: 'Mainspring (barrel)',
-  category: 'Motion',
-  description: 'A clock\'s mainspring: a strip of spring steel coiled in a barrel, wound up to drive a clock or a wind-up toy. Its base sits on a plate; the barrel turns on it, pulled round by the spring (torque = E b t^3 / 12 L for each radian wound), and its gear drives the next wheel. While running: "Wind" buttons wind it (as a key does, the click holding it), "Let down" lets it go. Wound further than its strip can take, it slips (as a real one\'s bridle does). Its status shows the turns, the torque and the energy left.',
+  name: t('part_mainspring'),
+  category: t('cat_motion'),
+  description: t('desc_mainspring'),
   swatch: '#c9a45a',
   params: [
-    { key: 'width', label: 'Strip width', kind: 'number', min: 0.5, max: 30, step: 0.5, unit: 'mm' },
-    { key: 'thick', label: 'Strip thickness', kind: 'number', min: 0.03, max: 2, step: 0.01, unit: 'mm' },
-    { key: 'length', label: 'Strip length', kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
-    { key: 'R', label: 'Barrel radius', kind: 'number', min: 0.4, max: 10, step: 0.05, unit: 'cm' },
-    { key: 'teeth', label: 'Barrel gear teeth (0: none)', kind: 'number', min: 0, max: 200, step: 1 },
+    { key: 'width', label: t('param_strip_w'), kind: 'number', min: 0.5, max: 30, step: 0.5, unit: 'mm' },
+    { key: 'thick', label: t('param_strip_t'), kind: 'number', min: 0.03, max: 2, step: 0.01, unit: 'mm' },
+    { key: 'length', label: t('param_strip_l'), kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
+    { key: 'R', label: t('param_barrel_r'), kind: 'number', min: 0.4, max: 10, step: 0.05, unit: 'cm' },
+    { key: 'teeth', label: t('param_barrel_teeth'), kind: 'number', min: 0, max: 200, step: 1 },
     { key: 'module', label: 'Gear module (tooth size)', kind: 'number', min: 0.03, max: 0.6, step: 0.01, unit: 'cm' },
-    { key: 'wound', label: 'Wound at the start', kind: 'number', min: 0, max: 30, step: 0.25, unit: 'turns' },
+    { key: 'wound', label: t('param_wound'), kind: 'number', min: 0, max: 30, step: 0.25, unit: 'turns' },
     { key: 'material', label: 'Material', kind: 'select', options: elasticOptions(['springSteel', 'stainless', 'phosphorBronze', 'brass', 'petg', 'pla', 'nylon']) },
   ],
   defaults: { width: 3, thick: 0.2, length: 30, R: 1.2, teeth: 48, module: 0.06, wound: 0, material: 'springSteel' },
@@ -533,19 +534,19 @@ function leverVisual(g: EscGeom, L: LeverGeom, tp: number, dy: number) {
 
 export const escapementPart: PartType = {
   id: 'escapement',
-  name: 'Escapement (clock)',
-  category: 'Motion',
-  description: 'What makes a clock tick: an escape wheel (a gear: mesh it with the last wheel of your train) and an anchor rocking with the pendulum, its two pallets dipping into the teeth of the wheel in turn. They are real shapes that touch: a tooth rests on the side of a pallet (locking the train while the pendulum swings), slides off its pointed tip as the pallet lifts out (pushing the pendulum on), and the wheel drops half a tooth onto the other pallet: tick. So the train turns at the pace of the pendulum, not as fast as the spring can spin it. Put it on an upright face with the pendulum hanging down (turn it with R). With a balance wheel instead (it works any way up) it is a Swiss lever escapement, as in a watch: the pallets ride on a lever of their own, held on one of two banking pins between beats; each time the balance swings through its middle, the ruby impulse pin on its roller drops into the fork at the end of the lever, knocks it off its banking pin (unlocking the wheel), gets its push from the fork as the tooth slides off the pallet, and leaves the fork as the lever lands on the other banking pin, so the balance swings on free. A 24.8 cm pendulum swings once a second. Its status shows the beats per minute and the swing; without a wound spring the swing dies away and it stops. Swung too far, a pallet runs into the bottom of the teeth and the anchor bangs to a stop, as a real one does.',
+  name: t('part_escapement'),
+  category: t('cat_motion'),
+  description: t('desc_escapement'),
   swatch: '#d8b46a',
   params: [
-    { key: 'kind', label: 'Swings by', kind: 'select', options: [{ value: 'pendulum', label: 'Pendulum (needs to hang)' }, { value: 'balance', label: 'Balance wheel and hairspring' }] },
-    { key: 'teeth', label: 'Escape wheel teeth', kind: 'number', min: 6, max: 120, step: 1 },
+    { key: 'kind', label: t('param_esc_kind'), kind: 'select', options: [{ value: 'pendulum', label: t('param_esc_pend') }, { value: 'balance', label: t('param_esc_bal') }] },
+    { key: 'teeth', label: t('param_esc_teeth'), kind: 'number', min: 6, max: 120, step: 1 },
     { key: 'module', label: 'Gear module (tooth size)', kind: 'number', min: 0.03, max: 0.6, step: 0.01, unit: 'cm' },
-    { key: 'L', label: 'Pendulum length', kind: 'number', min: 3, max: 120, step: 0.1, unit: 'cm' },
-    { key: 'bob', label: 'Pendulum bob', kind: 'number', min: 2, max: 2000, step: 1, unit: 'g' },
-    { key: 'period', label: 'Balance: swing time (there and back)', kind: 'number', min: 0.1, max: 4, step: 0.05, unit: 's' },
-    { key: 'impulse', label: 'Push either side of the middle', kind: 'number', min: 0.5, max: 45, step: 0.5, unit: 'deg' },
-    { key: 'start', label: 'Swing at the start', kind: 'number', min: 0, max: 170, step: 1, unit: 'deg' },
+    { key: 'L', label: t('param_pend_len'), kind: 'number', min: 3, max: 120, step: 0.1, unit: 'cm' },
+    { key: 'bob', label: t('param_pend_bob'), kind: 'number', min: 2, max: 2000, step: 1, unit: 'g' },
+    { key: 'period', label: t('param_bal_period'), kind: 'number', min: 0.1, max: 4, step: 0.05, unit: 's' },
+    { key: 'impulse', label: t('param_impulse'), kind: 'number', min: 0.5, max: 45, step: 0.5, unit: 'deg' },
+    { key: 'start', label: t('param_swing_start'), kind: 'number', min: 0, max: 170, step: 1, unit: 'deg' },
   ],
   defaults: { kind: 'pendulum', teeth: 30, module: 0.06, L: 24.8, bob: 60, period: 0.5, impulse: 3, start: 8 },
   mountBody: 'frame',

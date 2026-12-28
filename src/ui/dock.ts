@@ -2,6 +2,7 @@
 // selected board's program, and its serial monitor.
 import type * as Monaco from 'monaco-editor';
 import type { Program } from '../project';
+import { t } from '../i18n';
 
 export const DEFAULT_JS = `// Blink: the board's own LED (and an LED on GP7) on and off every half second.
 // setup() runs once, loop() runs over and over. delay() waits in simulated time.
@@ -118,13 +119,13 @@ const h = (tag: string, props: Record<string, any> = {}, ...kids: (Node | string
 export class Dock {
   el: HTMLElement;
   private title = h('span', { className: 'dock-title' });
-  private lang = h('select', { title: 'Language' }) as HTMLSelectElement;
-  private pyOpt = h('option', { value: 'python', textContent: 'MicroPython (RP2040)' }) as HTMLOptionElement;
-  private fwBtn = h('button', { textContent: 'Load firmware (.uf2)...', title: 'Run a real compiled RP2040 program instead of the code here' }) as HTMLButtonElement;
+  private lang = h('select', { title: t('lang_title') }) as HTMLSelectElement;
+  private pyOpt = h('option', { value: 'python', textContent: t('dock_lang_py') }) as HTMLOptionElement;
+  private fwBtn = h('button', { textContent: t('dock_firmware'), title: t('dock_firmware_title') }) as HTMLButtonElement;
   private fwNote = h('span', { className: 'note' });
   private editorHost = h('div', { className: 'dock-editor' });
   private serialPre = h('pre', { className: 'dock-serial' });
-  private serialIn = h('input', { type: 'text', placeholder: 'Send to the board (Enter)' }) as HTMLInputElement;
+  private serialIn = h('input', { type: 'text', placeholder: t('dock_serial_placeholder') }) as HTMLInputElement;
   private editor: Monaco.editor.IStandaloneCodeEditor | null = null;
   private monaco: typeof Monaco | null = null;
   uid: string | null = null;
@@ -132,13 +133,13 @@ export class Dock {
   private saveTimer = 0;
   // the serial plotter: numbers printed one line at a time ("12, 40" or "speed:12 target:40"), graphed
   private plotOn = false;
-  private plotBtn = h('button', { textContent: 'Plot', title: 'Graph the numbers the program prints (one line per reading: "12, 40" or "speed:12 target:40")' }) as HTMLButtonElement;
+  private plotBtn = h('button', { textContent: t('dock_plot'), title: t('dock_plot_title') }) as HTMLButtonElement;
   private plotCanvas = h('canvas', { className: 'dock-plot', width: 420, height: 180 }) as HTMLCanvasElement;
   private plots = new Map<string, { partial: string; partialReal?: string; series: Map<string, number[]>; order: string[] }>();
   private plotPending = false;
 
   constructor(parent: HTMLElement, private hooks: DockHooks) {
-    this.lang.append(h('option', { value: 'js', textContent: 'JavaScript' }), h('option', { value: 'arduino', textContent: 'Arduino C++ (simple sketches)' }), this.pyOpt);
+    this.lang.append(h('option', { value: 'js', textContent: t('dock_lang_js') }), h('option', { value: 'arduino', textContent: t('dock_lang_arduino') }), this.pyOpt);
     this.lang.onchange = () => this.changeLang();
     this.fwBtn.onclick = () => this.uid && hooks.loadFirmware(this.uid);
     this.serialIn.onkeydown = (e) => {
@@ -150,12 +151,12 @@ export class Dock {
     };
     this.el = h('div', { className: 'dock' },
       h('div', { className: 'dock-head' }, this.title, this.lang, this.fwBtn, this.fwNote, h('span', { className: 'spacer' }),
-        h('button', { textContent: 'Save for Arduino IDE...', title: 'Save this program as a sketch folder the Arduino IDE opens, with a README: which board to pick, which libraries to install (and arduino-cli commands), how it is wired, and what to check before building it', onclick: () => { if (this.uid) { this.flush(); hooks.saveForIde?.(this.uid); } } }),
-        h('button', { textContent: 'Upload to a real board...', title: 'Compile this program and upload it to a real board on USB (with arduino-cli, which comes with the Arduino IDE)', onclick: () => { if (this.uid) { this.flush(); hooks.realBoard?.(this.uid); } } }),
-        h('button', { textContent: 'Clear serial', onclick: () => { if (this.uid) { this.serial.set(this.uid, ''); this.serialPre.textContent = ''; this.plots.delete(this.uid); this.drawPlot(); } } }),
-        h('button', { textContent: 'Close', onclick: () => this.close() })),
+        h('button', { textContent: t('dock_save_ide'), title: t('dock_save_ide_title'), onclick: () => { if (this.uid) { this.flush(); hooks.saveForIde?.(this.uid); } } }),
+        h('button', { textContent: t('dock_upload_board'), title: t('dock_upload_board_title'), onclick: () => { if (this.uid) { this.flush(); hooks.realBoard?.(this.uid); } } }),
+        h('button', { textContent: t('dock_clear_serial'), onclick: () => { if (this.uid) { this.serial.set(this.uid, ''); this.serialPre.textContent = ''; this.plots.delete(this.uid); this.drawPlot(); } } }),
+        h('button', { textContent: t('dock_close'), onclick: () => this.close() })),
       h('div', { className: 'dock-body' }, this.editorHost,
-        h('div', { className: 'dock-side' }, h('div', { className: 'dock-label' }, h('span', { textContent: 'Serial monitor' }), this.plotBtn), this.plotCanvas, this.serialPre, this.serialIn)));
+        h('div', { className: 'dock-side' }, h('div', { className: 'dock-label' }, h('span', { textContent: t('dock_serial_monitor') }), this.plotBtn), this.plotCanvas, this.serialPre, this.serialIn)));
     this.plotCanvas.style.display = 'none';
     this.plotBtn.onclick = () => {
       this.plotOn = !this.plotOn;
@@ -188,7 +189,7 @@ export class Dock {
     this.serialPre.textContent = this.serial.get(uid) ?? '';
     this.drawPlot();
     if (!this.monaco) {
-      this.editorHost.textContent = 'Loading the editor...';
+      this.editorHost.textContent = t('dock_loading_editor');
       this.monaco = await loadMonaco();
       this.editorHost.textContent = '';
       this.editor = this.monaco.editor.create(this.editorHost, {
@@ -354,7 +355,7 @@ export class Dock {
     g.font = '11px sans-serif';
     if (!p || !p.order.length) {
       g.fillStyle = '#6b7280';
-      g.fillText('Print numbers, one line per reading: Serial.println(value) or Serial.print("a:"); ...', 8, 20);
+      g.fillText(t('dock_plot_empty'), 8, 20);
       return;
     }
     let lo = Infinity, hi = -Infinity;

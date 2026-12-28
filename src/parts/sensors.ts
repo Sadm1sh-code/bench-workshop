@@ -1,16 +1,17 @@
 // Current and voltage sensor modules (their behaviour: elec/sensors.ts).
 import { boxMesh, cylMesh, group, headerRow } from './geo';
 import type { PartType, PinDef } from './types';
+import { t } from '../i18n';
 
 const P = 0.254;
 
 export const acs712: PartType = {
   id: 'acs712',
-  name: 'Current sensor (ACS712)',
-  category: 'Sensors',
-  description: 'Measures the current going through it: put it in the line (the supply to IP+, the load on IP-; it\'s as good as a wire). OUT is half its supply (2.5 V at 5 V) with no current, and moves by 185 mV per amp (the 5 A version; 100 mV/A for 20 A, 66 mV/A for 30 A), up for current one way and down the other. analogRead it; 5 V on VCC.',
+  name: t('part_acs712'),
+  category: t('cat_sensors'),
+  description: t('desc_acs712'),
   swatch: '#c0392b',
-  params: [{ key: 'range', label: 'Version', kind: 'select', options: [{ value: '5', label: '5 A (185 mV/A)' }, { value: '20', label: '20 A (100 mV/A)' }, { value: '30', label: '30 A (66 mV/A)' }] }],
+  params: [{ key: 'range', label: t('param_version'), kind: 'select', options: [{ value: '5', label: '5 A (185 mV/A)' }, { value: '20', label: '20 A (100 mV/A)' }, { value: '30', label: '30 A (66 mV/A)' }] }],
   defaults: { range: '5' },
   build: () => {
     const w = 3.1, d = 1.3;
@@ -43,9 +44,9 @@ export const acs712: PartType = {
 
 export const voltageSensor: PartType = {
   id: 'voltage-sensor',
-  name: 'Voltage sensor (0-25 V)',
-  category: 'Sensors',
-  description: 'Two resistors that divide a voltage by 5, so a board can measure up to 25 V (a battery, a motor supply): the voltage to measure on VCC / GND (the screw terminal), S to an analog pin (and - to the board\'s GND). Volts = analogRead x (reference / full scale) x 5.',
+  name: t('part_vsensor'),
+  category: t('cat_sensors'),
+  description: t('desc_vsensor'),
   swatch: '#c0392b',
   params: [],
   defaults: {},
@@ -82,11 +83,11 @@ export const voltageSensor: PartType = {
 /** AMG8833: an 8 x 8 thermal camera on I2C, looking up (+Y) from its board. */
 export const amg8833: PartType = {
   id: 'amg8833',
-  name: 'Thermal camera (AMG8833)',
-  category: 'Sensors',
-  description: 'An 8 x 8 grid of temperatures (0-80 C, 60 degrees wide, up to about 7 m), looking up from its board: warm things (a Warm object, a hand) show up hotter than the room. I2C at 0x69; the Adafruit_AMG88xx library (begin, readPixels, readThermistor) works as is. 3.3-5 V on VIN.',
+  name: t('part_amg8833'),
+  category: t('cat_sensors'),
+  description: t('desc_amg8833'),
   swatch: '#1d4f91',
-  params: [{ key: 'addr', label: 'I2C address', kind: 'select', options: [{ value: '105', label: '0x69 (AD0 high, the usual)' }, { value: '104', label: '0x68 (AD0 low)' }] }],
+  params: [{ key: 'addr', label: t('param_i2c_addr'), kind: 'select', options: [{ value: '105', label: t('param_amg_addr_high') }, { value: '104', label: t('param_amg_addr_low') }] }],
   defaults: { addr: '105' },
   build: () => {
     const w = 2.5, d = 2.5;
@@ -113,9 +114,9 @@ export const amg8833: PartType = {
 /** RPLidar A1: a spinning laser that measures all round it, sending each point over serial. */
 export const rplidar: PartType = {
   id: 'rplidar-a1',
-  name: 'Lidar (RPLidar A1)',
-  category: 'Sensors',
-  description: 'A laser on a spinning head: the distance all the way round (360 degrees, 15 cm to 12 m, about 5.5 turns and 2000 points a second), in the plane of its head. Its serial (115200 baud) speaks the real RPLidar protocol: the RPLidar Arduino library (begin(Serial1), startScan, waitPoint, getCurrentPoint) works as is. TX to a board RX, RX to its TX; MOTOCTL high (or unwired) spins it; 5 V.',
+  name: t('part_rplidar'),
+  category: t('cat_sensors'),
+  description: t('desc_rplidar'),
   swatch: '#26282c',
   params: [],
   defaults: {},
@@ -149,14 +150,14 @@ export const rplidar: PartType = {
 /** Something warm, for thermal cameras (and flame / heat tests): a hand, a mug of tea, a heater. */
 export const warmObject: PartType = {
   id: 'warm-object',
-  name: 'Warm object (heat)',
-  category: 'Sensors',
-  description: 'A thing at a temperature you set (a hand is about 34 C, a mug of tea 60 C, a candle flame far hotter): what a thermal camera sees. Everything else is at room temperature (22 C).',
+  name: t('part_warm'),
+  category: t('cat_sensors'),
+  description: t('desc_warm'),
   swatch: '#e2583e',
   params: [
-    { key: 'temp', label: 'Temperature', kind: 'number', min: -20, max: 300, step: 1, unit: 'C' },
-    { key: 'r', label: 'Size (radius)', kind: 'number', min: 0.3, max: 30, step: 0.1, unit: 'cm' },
-    { key: 'h', label: 'Height', kind: 'number', min: 0.3, max: 60, step: 0.1, unit: 'cm' },
+    { key: 'temp', label: t('param_temperature'), kind: 'number', min: -20, max: 300, step: 1, unit: 'C' },
+    { key: 'r', label: t('param_size_r'), kind: 'number', min: 0.3, max: 30, step: 0.1, unit: 'cm' },
+    { key: 'h', label: t('param_height'), kind: 'number', min: 0.3, max: 60, step: 0.1, unit: 'cm' },
   ],
   defaults: { temp: 34, r: 4, h: 8 },
   build: (p) => {

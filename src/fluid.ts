@@ -31,6 +31,7 @@ import { ClumpSet, heatColour, type CellIn } from './fluidClumps';
 import type { HeatSim } from './heat';
 import { AIR_T, glow, heatInto, HEAT_BOILED, HEAT_FROZE, HEAT_MELTED, materialTable, MaterialTable, SIGMA, vapourPressure, viscPull, viscosityAt, type Kind, type Reaction } from './materials';
 import { GasSim, P0, type Chamber, type GasHost } from './fluidGas';
+import { t } from './i18n';
 
 type R = typeof RAPIER_NS;
 type Collider = RAPIER_NS.Collider;
@@ -672,7 +673,7 @@ export class FluidSim {
     this.pending = [];
     const pieces = this.clumps.clumps.length;
     this.clumps.dispose();
-    if (had || pieces) this.log(`water: all ${had} drops${pieces ? ` and ${pieces} solid pieces` : ''} taken away`);
+    if (had || pieces) this.log(t('fluid_cleared', { n: had, pieces: pieces ? t('fluid_and_pieces', { n: pieces }) : '' }));
   }
 
   // ------------------------------------------------------------------------------ each physics step
@@ -760,7 +761,7 @@ export class FluidSim {
   summary() {
     const K = this.table.kinds;
     const by = new Map<string, { label: string; as: string; grams: number; mL: number; tMin: number; tMax: number; n: number }>();
-    const as = ['liquid', 'powder', 'freezing'];
+    const as = [t('fluid_liquid'), t('fluid_powder'), t('fluid_freezing')];
     for (let i = 0; i < this.n; i++) {
       const k = K[this.kind[i]], ph = this.phase[i];
       const key = `${k.label}|${ph}`;
@@ -990,7 +991,7 @@ export class FluidSim {
     if (this.n >= this.cap) {
       if (!this.stat.capTold) {
         this.stat.capTold = true;
-        this.log(`water: the most drops at once (${this.cap}) are there; no more until some are taken away (Water menu: more drops, or bigger ones)`, 'warn');
+        this.log(t('fluid_cap', { n: this.cap }), 'warn');
       }
       return false;
     }
@@ -1124,10 +1125,10 @@ export class FluidSim {
         const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
         b.matrix.decompose(pos, quat, scl);
         const c = this.clumps.make(cells, pos, quat, null, b.name);
-        this.log(`water: "${b.name}" is a solid piece of ${label}: ${added} cells, ${c ? c.mass.toFixed(1) : 0} g, at ${Math.round(what.T)} C (melts at ${Math.round(what.K.melt)} C)${inside ? `; ${inside} cells left out where parts are` : ''}`);
+        this.log(t('fluid_solid_piece', { name: b.name, what: label, n: added, g: c ? c.mass.toFixed(1) : 0, t: Math.round(what.T), melt: Math.round(what.K.melt), inside: inside ? t('fluid_left_out', { n: inside }) : '' }));
       } else {
-        const as = what.phase === LIQUID ? 'liquid' : 'powder';
-        this.log(`water: "${b.name}" filled with ${added} ${what.phase === LIQUID ? 'drops' : 'grains'} of ${label} (${as}, ${Math.round(what.T)} C, ${(added * (what.phase === LIQUID ? what.K.liquid : what.K.bulk) * this.vol).toFixed(1)} g, drops ${d} cm)${inside ? `; ${inside} left out where parts are` : ''}`);
+        const as = what.phase === LIQUID ? t('fluid_liquid') : t('fluid_powder');
+        this.log(t('fluid_filled', { name: b.name, n: added, unit: what.phase === LIQUID ? t('fluid_drops') : t('fluid_grains'), what: label, as, t: Math.round(what.T), g: (added * (what.phase === LIQUID ? what.K.liquid : what.K.bulk) * this.vol).toFixed(1), d, inside: inside ? t('fluid_left_out', { n: inside }) : '' }));
       }
     }
   }

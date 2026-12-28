@@ -1,5 +1,6 @@
 // The circuit check's window: what's broken, what to look at, and what got fixed since last time.
 import type { Issue } from '../elec/check';
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
@@ -41,23 +42,23 @@ export class CheckWindow {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.addEventListener('keydown', esc);
     const row = (i: Issue, kind: 'fault' | 'warn' | 'fixed') =>
-      el('div', { className: `ck-row ck-${kind}`, title: 'Click to select the parts', onclick: () => { close(); this.select(i.parts); } },
+      el('div', { className: `ck-row ck-${kind}`, title: t('ck_select_parts'), onclick: () => { close(); this.select(i.parts); } },
         el('span', { className: 'ck-tag', textContent: kind === 'fault' ? 'Broken' : kind === 'warn' ? 'Check' : 'Fixed' }),
         el('span', { textContent: i.what }));
     const faults = now.filter((i) => i.level === 'fault'), warns = now.filter((i) => i.level === 'warn');
     const body = el('div', { className: 'pm-body' });
-    if (!now.length) body.append(el('div', { className: 'ck-ok', textContent: 'Nothing wrong found in the wiring.' }));
+    if (!now.length) body.append(el('div', { className: 'ck-ok', textContent: t('ck_ok') }));
     if (faults.length) body.append(el('div', { className: 'pm-sub', textContent: `Broken (${faults.length}): this would fail or damage something on a real bench.` }), ...faults.map((i) => row(i, 'fault')));
     if (warns.length) body.append(el('div', { className: 'pm-sub', textContent: `Check these (${warns.length}): they look wrong, but may be what you meant.` }), ...warns.map((i) => row(i, 'warn')));
     if (fixed.length) body.append(el('div', { className: 'pm-sub', textContent: `Fixed since the last check (${fixed.length}):` }), ...fixed.map((i) => row(i, 'fixed')));
-    body.append(el('div', { className: 'pm-note', textContent: 'The check reads the wiring without running it: shorts, supplies wired backwards or together, too many volts, motors on GPIO pins, SDA/SCL mix-ups, parts with no power or ground, floating inputs, and problems inside imported KiCad boards. Running finds the rest (a program driving pins against each other, a stalled motor).' }));
+    body.append(el('div', { className: 'pm-note', textContent: t('ck_note') }));
     back.append(el('div', { className: 'modal pm-window' },
       el('div', { className: 'modal-head' },
-        el('div', { className: 'modal-title', textContent: 'Circuit check' }),
+        el('div', { className: 'modal-title', textContent: t('ck_title') }),
         el('div', { className: 'modal-sub', textContent: faults.length ? `${faults.length} broken, ${warns.length} to look at` : warns.length ? `Nothing broken; ${warns.length} to look at` : 'All good' }),
         el('button', { className: 'modal-x', textContent: '×', onclick: close })),
       body,
-      el('div', { className: 'lib-foot' }, el('span', { style: 'flex:1' }), el('button', { className: 'primary', textContent: 'Check again', onclick: () => this.open() }))));
+      el('div', { className: 'lib-foot' }, el('span', { style: 'flex:1' }), el('button', { className: 'primary', textContent: t('ck_again'), onclick: () => this.open() }))));
     document.body.append(back);
   }
 }

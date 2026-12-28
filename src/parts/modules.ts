@@ -3,10 +3,12 @@
 import { boxMesh, group, headerRow } from './geo';
 import { screenMesh } from '../lib/format';
 import type { ParamDef, PartType, PinDef } from './types';
+import { t } from '../i18n';
+import { pinLabels } from './geo';
 
 const P = 0.254; // 0.1 inch pitch, cm
 const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(2, '0')}`;
-const addrParam = (addrs: number[], label = 'I2C address'): ParamDef => ({ key: 'addr', label, kind: 'select', options: addrs.map((a) => ({ value: String(a), label: hex(a) })) });
+const addrParam = (addrs: number[], label = t('param_i2c_addr')): ParamDef => ({ key: 'addr', label, kind: 'select', options: addrs.map((a) => ({ value: String(a), label: hex(a) })) });
 
 function row(ids: string[], y: number, z: number, kinds: Record<string, PinDef['kind']>, extra: Record<string, Partial<PinDef>> = {}): PinDef[] {
   const x0 = -((ids.length - 1) * P) / 2;
@@ -24,7 +26,7 @@ function breakout(o: {
   return {
     id: o.id,
     name: o.name,
-    category: o.category ?? 'Modules',
+    category: o.category === 'Sensors' ? t('cat_sensors') : t('cat_modules'),
     description: o.description,
     swatch: o.color,
     params: [addrParam(o.addrs), ...(o.params ?? [])],
@@ -51,8 +53,8 @@ function breakout(o: {
 }
 
 export const servoDriver = breakout({
-  id: 'pca9685', name: 'Servo driver (PCA9685)', color: '#1f5fbf', w: 6.2, d: 2.5, mass: 9,
-  description: '16 servo / PWM outputs over I2C (2 wires for 16 servos). S0-S15 carry the signals; feed the servos\' power from your own supply. OE: leave it unwired, or LOW = outputs on, HIGH = all off.',
+  id: 'pca9685', name: t('part_pca9685'), color: '#1f5fbf', w: 6.2, d: 2.5, mass: 9,
+  description: t('desc_pca9685'),
   front: ['GND', 'OE', 'SCL', 'SDA', 'VCC'],
   back: Array.from({ length: 16 }, (_, i) => `S${i}`),
   kinds: { OE: 'in', ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`S${i}`, 'out'])) },
@@ -60,29 +62,29 @@ export const servoDriver = breakout({
   addrs: [0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47],
 });
 export const motionSensor = breakout({
-  id: 'mpu6050', name: 'Motion sensor (MPU-6050)', category: 'Sensors', color: '#2f6fd1', w: 2.1, d: 1.6, mass: 2,
-  description: 'Accelerometer and gyroscope over I2C: feels gravity, tilting and turning of whatever it is glued to. X = its long side, Z = up out of the board.',
+  id: 'mpu6050', name: t('part_mpu6050'), category: t('cat_sensors'), color: '#2f6fd1', w: 2.1, d: 1.6, mass: 2,
+  description: t('desc_mpu6050'),
   front: ['VCC', 'GND', 'SCL', 'SDA'],
   addrs: [0x68, 0x69],
 });
 export const ioExpander = breakout({
-  id: 'mcp23017', name: 'IO expander (MCP23017)', color: '#2b2d33', w: 2.6, d: 2.1, mass: 4, // (CJMCU-2317: 26 x 21 mm, ten pins a side)
-  description: '16 extra on/off pins over I2C (A0-A7, B0-B7), each an input (with optional pull-up) or an output.',
+  id: 'mcp23017', name: t('part_mcp23017'), color: '#2b2d33', w: 2.6, d: 2.1, mass: 4, // (CJMCU-2317: 26 x 21 mm, ten pins a side)
+  description: t('desc_mcp23017'),
   front: ['VCC', 'GND', 'SCL', 'SDA', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5'],
   back: ['A6', 'A7', 'B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7'],
   addrs: [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27],
 });
 export const adcModule = breakout({
-  id: 'ads1115', name: 'Analog inputs (ADS1115)', category: 'Sensors', color: '#1f5fbf', w: 2.8, d: 1.8, mass: 2,
-  description: '4 precise (16-bit) analog inputs over I2C, measuring 0 V up to its supply on AIN0-AIN3.',
+  id: 'ads1115', name: t('part_ads1115'), category: t('cat_sensors'), color: '#1f5fbf', w: 2.8, d: 1.8, mass: 2,
+  description: t('desc_ads1115'),
   front: ['VCC', 'GND', 'SCL', 'SDA', 'AIN0', 'AIN1', 'AIN2', 'AIN3'],
   kinds: { AIN0: 'in', AIN1: 'in', AIN2: 'in', AIN3: 'in' },
   extra: { AIN0: { analog: true }, AIN1: { analog: true }, AIN2: { analog: true }, AIN3: { analog: true } },
   addrs: [0x48, 0x49, 0x4a, 0x4b],
 });
 export const powerMeter = breakout({
-  id: 'ina226', name: 'Power meter (INA226)', category: 'Sensors', color: '#7b3fa0', w: 2.7, d: 2.0, mass: 3,
-  description: 'Measures the voltage and current of a supply passing through it: wire the supply to IN+ and the load to IN- (IN+ and IN- are joined through its 0.1 ohm shunt). Reads over I2C.',
+  id: 'ina226', name: t('part_ina226'), category: t('cat_sensors'), color: '#7b3fa0', w: 2.7, d: 2.0, mass: 3,
+  description: t('desc_ina226'),
   front: ['VCC', 'GND', 'SCL', 'SDA'],
   back: ['IN+', 'IN-'],
   kinds: { 'IN+': 'vin', 'IN-': 'vout' },
@@ -90,8 +92,8 @@ export const powerMeter = breakout({
   addrs: [0x40, 0x41, 0x44, 0x45],
 });
 export const eeprom = breakout({
-  id: 'eeprom-24c02', name: 'Memory (24C02 EEPROM)', color: '#2b2d33', w: 1.95, d: 1.14, mass: 1,
-  description: '256 bytes that remember what you write to them over I2C (until the run ends).',
+  id: 'eeprom-24c02', name: t('part_eeprom'), color: '#2b2d33', w: 1.95, d: 1.14, mass: 1,
+  description: t('desc_eeprom'),
   front: ['VCC', 'GND', 'SCL', 'SDA'],
   addrs: [0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57],
 });
@@ -104,9 +106,9 @@ export const RP2040_GROUNDS = [...rpLeft, ...rpRight].filter((p) => p.startsWith
 
 export const rp2040Board: PartType = {
   id: 'rp2040-board',
-  name: 'RP2040 board (.uf2)',
-  category: 'Boards',
-  description: 'A real RP2040 microcontroller, emulated: it runs the same .uf2 file you would drag onto the real chip (Arduino, Pico SDK, MicroPython, CircuitPython builds). Select it, then Program > Load .uf2. GP25 is its on-board LED; its USB serial shows in the serial monitor.',
+  name: t('part_rp2040'),
+  category: t('cat_boards'),
+  description: t('desc_rp2040'),
   swatch: '#2e7d4f',
   programmable: 'rp2040',
   params: [{ key: 'usb', label: 'USB cable plugged in (5 V)', kind: 'bool' }],
@@ -141,6 +143,7 @@ export const rp2040Board: PartType = {
           led,
           header(-w / 2 + 0.15),
           header(w / 2 - 0.15),
+          pinLabels([...rpLeft.map((id, i) => ({ id, x: -w / 2 + 0.15, z: z0 + i * P })), ...rpRight.map((id, i) => ({ id, x: w / 2 - 0.15, z: z0 + i * P }))], w, l),
         ),
       }],
       joints: [],
@@ -164,9 +167,9 @@ export const ESP32_ANALOG = ['VP', 'VN', 'IO32', 'IO33', 'IO34', 'IO35'];
 
 export const esp32Board: PartType = {
   id: 'esp32-board',
-  name: 'ESP32 board (Wi-Fi)',
-  category: 'Boards',
-  description: 'An ESP32 dev board with Wi-Fi, programmed with Arduino-style sketches in the app. It joins the bench\'s Wi-Fi (WiFi.begin with the name and password in the project settings) and can serve web pages (WebServer): while it runs, select it and press "Open its web page". GPIO numbers as printed (IO2 = 2, its LED); I2C on 21 (SDA) / 22 (SCL); analog on 32-39.',
+  name: t('part_esp32'),
+  category: t('cat_boards'),
+  description: t('desc_esp32'),
   swatch: '#2b2d33',
   programmable: 'sketch',
   params: [{ key: 'usb', label: 'USB cable plugged in (5 V)', kind: 'bool' }],
@@ -203,6 +206,7 @@ export const esp32Board: PartType = {
           led,
           header(-x),
           header(x),
+          pinLabels([...espLeft.map((id, i) => ({ id, x: -1.27, z: z0 + i * P })), ...espRight.map((id, i) => ({ id, x: 1.27, z: z0 + i * P }))], w, l),
         ),
       }],
       joints: [],
@@ -224,9 +228,9 @@ export const UNO_ANALOG = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
 
 export const unoWifiBoard: PartType = {
   id: 'uno-wifi-board',
-  name: 'Wi-Fi board (UNO layout)',
-  category: 'Boards',
-  description: 'A Wi-Fi board laid out pin for pin like the UNO R4 WiFi: D0-D13, A0-A5, 5 V logic, PWM on 3, 5, 6, 9, 10, 11, its LED on 13, and its 12 x 8 red LED matrix (#include "Arduino_LED_Matrix.h": pictures, animations, scrolling text with ArduinoGraphics). Sketches for it (#include <WiFiS3.h>, WiFiServer, WiFi.begin waiting until connected) run unchanged. USB powered, or 6-24 V on VIN.',
+  name: t('part_unowifi'),
+  category: t('cat_boards'),
+  description: t('desc_unowifi'),
   swatch: '#1b7a8c',
   programmable: 'sketch',
   params: [{ key: 'usb', label: 'USB cable plugged in (5 V)', kind: 'bool' }],
@@ -259,6 +263,7 @@ export const unoWifiBoard: PartType = {
           led,
           headerRow(unoTop.length, P, topX, 0.08, -d / 2 + 0.15),
           headerRow(unoBottom.length, P, botX, 0.08, d / 2 - 0.15),
+          pinLabels([...unoTop.map((id, i) => ({ id, x: topX + i * P, z: -d / 2 + 0.15 })), ...unoBottom.map((id, i) => ({ id, x: botX + i * P, z: d / 2 - 0.15 }))], w, d),
         ),
       }],
       joints: [],

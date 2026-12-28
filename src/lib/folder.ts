@@ -3,6 +3,8 @@
 // (registry/tools/pack.mjs), and the same safety check when it's installed.
 
 /** the folder's files, by path inside it ("library.json", "sketch/Foo.js"...) */
+import { t } from '../i18n';
+
 export type FolderFiles = Map<string, Uint8Array>;
 
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
@@ -45,7 +47,7 @@ const inTauri = () => '__TAURI_INTERNALS__' in window;
 export async function pickLibraryFolder(): Promise<{ files: FolderFiles; path: string | null } | null> {
   if (inTauri()) {
     const { open } = await import('@tauri-apps/plugin-dialog');
-    const path = await open({ directory: true, recursive: true, title: 'A library folder (with library.json in it)' });
+    const path = await open({ directory: true, recursive: true, title: t('lib_folder_title') });
     if (!path || Array.isArray(path)) return null;
     return { files: await readFolder(String(path)), path: String(path) };
   }

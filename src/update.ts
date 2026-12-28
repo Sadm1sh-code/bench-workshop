@@ -4,6 +4,7 @@
 // Linux builds (made on GitHub, .deb and AppImage) don't install updates themselves: there the app
 // looks at the latest release and offers its download page.
 import { getVersion } from '@tauri-apps/api/app';
+import { t } from './i18n';
 
 const inTauri = () => '__TAURI_INTERNALS__' in window;
 const REPO = 'codeopen0-cpu/bench-workshop';
@@ -30,7 +31,7 @@ async function checkByReleasePage(current: string, log: (m: string, l?: 'info' |
     return;
   }
   const { ask } = await import('@tauri-apps/plugin-dialog');
-  const yes = await ask(`Bench Workshop ${latest} is out (you have ${current}).${rel.body ? `\n\n${rel.body}` : ''}\n\nOpen its download page? (On Linux, install the new .deb or AppImage from there.)`, { title: 'Update', kind: 'info', okLabel: 'Open the page', cancelLabel: 'Later' });
+  const yes = await ask(t('upd_new_ver', { latest, current, body: rel.body ? `\n\n${rel.body}` : '' }), { title: t('upd_title'), kind: 'info', okLabel: t('upd_open'), cancelLabel: t('upd_later') });
   if (!yes) return;
   const { openUrl } = await import('@tauri-apps/plugin-opener');
   await openUrl(String(rel.html_url ?? `https://github.com/${REPO}/releases/latest`));
@@ -51,7 +52,7 @@ export async function checkForUpdate(log: (m: string, l?: 'info' | 'warn' | 'bad
     }
     console.info(`[update] ${update.version} is out (this is ${current})`);
     const { ask } = await import('@tauri-apps/plugin-dialog');
-    const yes = await ask(`Bench Workshop ${update.version} is out (you have ${current}).${update.body ? `\n\n${update.body}` : ''}\n\nInstall it now? The app restarts (save your bench first).`, { title: 'Update', kind: 'info', okLabel: 'Install', cancelLabel: 'Later' });
+    const yes = await ask(t('upd_install_ver', { latest: update.version, current, body: update.body ? `\n\n${update.body}` : '' }), { title: t('upd_title'), kind: 'info', okLabel: t('upd_install'), cancelLabel: t('upd_later') });
     if (!yes) return;
     let got = 0, total = 0;
     log(`downloading Bench Workshop ${update.version}...`);

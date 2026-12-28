@@ -8,6 +8,7 @@ import type { GlueCheck } from '../glue';
 import { KGCM } from '../parts/types';
 import type { Group, Sim } from '../sim';
 import { fullThrust } from '../thrusters';
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
@@ -209,11 +210,11 @@ export class LoadsPanel {
   private show() {
     this.body = el('div', { className: 'ld-body' });
     const head = el('div', { className: 'pg-head' },
-      el('span', { className: 'pg-title', textContent: 'Loads' }),
-      el('span', { className: 'ld-sub', textContent: 'how hard each thing works, of what it can take' }),
-      el('button', { className: 'modal-x', textContent: '×', title: 'Close', onclick: () => this.close() }));
+      el('span', { className: 'pg-title', textContent: t('ld_title') }),
+      el('span', { className: 'ld-sub', textContent: t('ld_sub') }),
+      el('button', { className: 'modal-x', textContent: '×', title: t('ui_close'), onclick: () => this.close() }));
     this.box = el('div', { className: 'pingraph loads' }, head, this.body,
-      el('div', { className: 'pg-note', textContent: 'Bars: now. The tick: the most so far this run. Yellow from 70 %, red at 100 % (it stalls, overheats, sags or lets go). Click a row to select the part.' })) as HTMLDivElement;
+      el('div', { className: 'pg-note', textContent: t('ld_note') })) as HTMLDivElement;
     head.onpointerdown = (e) => {
       if ((e.target as HTMLElement).tagName === 'BUTTON') return;
       const b = this.box!, r = b.getBoundingClientRect(), hr = this.host.viewport.getBoundingClientRect();

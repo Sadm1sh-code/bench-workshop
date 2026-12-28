@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { boxMesh, cylMesh, group, mesh } from './geo';
 import type { PartType, Q4 } from './types';
+import { t } from '../i18n';
 
 const ROT_Y_TO_X: Q4 = [0, 0, -Math.SQRT1_2, Math.SQRT1_2]; // -90 deg about Z: a body's Y axis becomes X
 const PLASTIC = 1.2; // g/cm^3
@@ -35,14 +36,14 @@ function gearGeometry(teeth: number, m: number, t: number) {
 
 export const gear: PartType = {
   id: 'gear',
-  name: 'Gear',
-  category: 'Motion',
-  description: 'A spur gear. Put it on a motor hub, a servo horn or an axle (its axle lines up with the face you put it on). Two gears mesh when their teeth reach each other: same module, axles side by side, as far apart as their pitch radii added up (radius = module x teeth / 2). They then turn opposite ways: 10 teeth driving 30 turns it 3x slower and 3x stronger.',
+  name: t('part_gear'),
+  category: t('cat_motion'),
+  description: t('desc_gear'),
   swatch: '#d9d9d9',
   params: [
-    { key: 'teeth', label: 'Teeth', kind: 'number', min: 6, max: 150, step: 1 },
-    { key: 'module', label: 'Module (tooth size)', kind: 'number', min: 0.03, max: 0.6, step: 0.01, unit: 'cm' },
-    { key: 'thickness', label: 'Thickness', kind: 'number', min: 0.1, max: 5, step: 0.05, unit: 'cm' },
+    { key: 'teeth', label: t('param_teeth'), kind: 'number', min: 6, max: 150, step: 1 },
+    { key: 'module', label: t('param_module'), kind: 'number', min: 0.03, max: 0.6, step: 0.01, unit: 'cm' },
+    { key: 'thickness', label: t('param_thickness'), kind: 'number', min: 0.1, max: 5, step: 0.05, unit: 'cm' },
     { key: 'color', label: 'Colour', kind: 'color' },
   ],
   defaults: { teeth: 20, module: 0.1, thickness: 0.5, color: '#d9d9d9' },
@@ -65,13 +66,13 @@ export const gear: PartType = {
 
 export const pulley: PartType = {
   id: 'pulley',
-  name: 'Pulley',
-  category: 'Motion',
-  description: 'A belt pulley. Put it on a motor hub, a servo horn or an axle, then select it and press "Belt to..." and click another pulley: the belt makes them turn together, the same way, by their sizes (a 1 cm pulley driving a 3 cm one turns it 3x slower).',
+  name: t('part_pulley'),
+  category: t('cat_motion'),
+  description: t('desc_pulley'),
   swatch: '#9aa3ad',
   params: [
-    { key: 'r', label: 'Radius (to the belt)', kind: 'number', min: 0.3, max: 15, step: 0.05, unit: 'cm' },
-    { key: 'width', label: 'Width', kind: 'number', min: 0.2, max: 5, step: 0.05, unit: 'cm' },
+    { key: 'r', label: t('param_radius_belt'), kind: 'number', min: 0.3, max: 15, step: 0.05, unit: 'cm' },
+    { key: 'width', label: t('param_width'), kind: 'number', min: 0.2, max: 5, step: 0.05, unit: 'cm' },
     { key: 'color', label: 'Colour', kind: 'color' },
   ],
   defaults: { r: 1.5, width: 0.8, color: '#9aa3ad' },
@@ -96,14 +97,14 @@ export const pulley: PartType = {
 
 export const axle: PartType = {
   id: 'axle',
-  name: 'Axle (free)',
-  category: 'Motion',
-  description: 'A shaft turning freely in a bearing block: for the gears, pulleys and wheels that aren\'t on a motor. Put the block on something; the shaft sticks out of it (away from the face), and gears and pulleys go on its end. Set "Turns" to one way for a ratchet: its click lets it turn only that way (to wind a spring by hand, or a clock\'s click).',
+  name: t('part_axle'),
+  category: t('cat_motion'),
+  description: t('desc_axle'),
   swatch: '#b9bec7',
   params: [
-    { key: 'length', label: 'Shaft length', kind: 'number', min: 0.5, max: 30, step: 0.1, unit: 'cm' },
-    { key: 'friction', label: 'Bearing friction (kg*cm)', kind: 'number', min: 0, max: 2, step: 0.0005 },
-    { key: 'turns', label: 'Turns', kind: 'select', options: [{ value: 'both', label: 'Both ways' }, { value: 'ccw', label: 'One way (ratchet), anticlockwise' }, { value: 'cw', label: 'One way (ratchet), clockwise' }] },
+    { key: 'length', label: t('param_shaft_len'), kind: 'number', min: 0.5, max: 30, step: 0.1, unit: 'cm' },
+    { key: 'friction', label: t('param_friction'), kind: 'number', min: 0, max: 2, step: 0.0005 },
+    { key: 'turns', label: t('param_turns'), kind: 'select', options: [{ value: 'both', label: t('param_turns_both') }, { value: 'ccw', label: t('param_turns_ccw') }, { value: 'cw', label: t('param_turns_cw') }] },
   ],
   defaults: { length: 2.5, friction: 0.0005, turns: 'both' }, // (a small ball bearing: light gears spin on)
   mountBody: 'base',
@@ -153,15 +154,15 @@ export function trackLayout(L: number, R: number) {
 }
 export const tankTrack: PartType = {
   id: 'tank-track',
-  name: 'Tank track (with motor)',
-  category: 'Motion',
-  description: 'A rubber track around its wheels, driven by its own gear motor (wire M+ and M- through a motor driver, as a TT motor: about 160 rpm and 3 kg*cm at 6 V). It always stands upright: put it on the bench and a chassis on top of two of them, or put it on a chassis\' underside and it hangs below it. Two tracks steer by driving one faster (or backwards), like a tank.',
+  name: t('part_tanktrack'),
+  category: t('cat_motion'),
+  description: t('desc_tank'),
   swatch: '#30333a',
   params: [
-    { key: 'length', label: 'Length', kind: 'number', min: 6, max: 60, step: 0.5, unit: 'cm' },
-    { key: 'r', label: 'Wheel radius (to the track)', kind: 'number', min: 0.8, max: 6, step: 0.1, unit: 'cm' },
-    { key: 'width', label: 'Width', kind: 'number', min: 1, max: 10, step: 0.1, unit: 'cm' },
-    { key: 'grip', label: 'Grip (friction)', kind: 'number', min: 0, max: 3, step: 0.05 },
+    { key: 'length', label: t('param_length'), kind: 'number', min: 6, max: 60, step: 0.5, unit: 'cm' },
+    { key: 'r', label: t('param_wheel_r'), kind: 'number', min: 0.8, max: 6, step: 0.1, unit: 'cm' },
+    { key: 'width', label: t('param_width'), kind: 'number', min: 1, max: 10, step: 0.1, unit: 'cm' },
+    { key: 'grip', label: t('param_grip'), kind: 'number', min: 0, max: 3, step: 0.05 },
   ],
   defaults: { length: 14, r: 1.6, width: 2.4, grip: 1.5 },
   mountBody: 'frame',
@@ -220,17 +221,17 @@ function rollerWheel(kind: 'mecanum' | 'omni'): PartType {
   const mec = kind === 'mecanum';
   return {
     id: `${kind}-wheel`,
-    name: mec ? 'Mecanum wheel' : 'Omni wheel',
-    category: 'Motion',
+    name: mec ? t('part_mecanum') : t('part_omni'),
+    category: t('cat_motion'),
     description: mec
-      ? 'A wheel of rollers set at 45 degrees: it pushes diagonally. Four of them let a robot drive any way: forward (all forward), sideways (front-left and rear-right forward, the other two backward), turning on the spot. Put "left (A)" wheels at the front-left and rear-right, "right (B)" at the front-right and rear-left. Put it on a motor hub.'
-      : 'A wheel with rollers round its rim: it grips the way it rolls and slides freely sideways. Three at 120 degrees (or four at 90) let a robot drive any way. Put it on a motor hub.',
+      ? t('desc_mecanum')
+      : t('desc_omni'),
     swatch: mec ? '#c8a23a' : '#5aa0d8',
     params: [
-      { key: 'r', label: 'Radius', kind: 'number', min: 1, max: 15, step: 0.1, unit: 'cm' },
-      { key: 'width', label: 'Width', kind: 'number', min: 0.5, max: 8, step: 0.1, unit: 'cm' },
-      ...(mec ? [{ key: 'hand', label: 'Rollers lean', kind: 'select' as const, options: [{ value: 'L', label: 'left (A)' }, { value: 'R', label: 'right (B)' }] }] : []),
-      { key: 'grip', label: 'Grip (friction)', kind: 'number', min: 0, max: 3, step: 0.05 },
+      { key: 'r', label: t('param_radius'), kind: 'number', min: 1, max: 15, step: 0.1, unit: 'cm' },
+      { key: 'width', label: t('param_width'), kind: 'number', min: 0.5, max: 8, step: 0.1, unit: 'cm' },
+      ...(mec ? [{ key: 'hand', label: t('param_rollers'), kind: 'select' as const, options: [{ value: 'L', label: t('param_rollers_L') }, { value: 'R', label: t('param_rollers_R') }] }] : []),
+      { key: 'grip', label: t('param_grip'), kind: 'number', min: 0, max: 3, step: 0.05 },
     ],
     defaults: { r: 3, width: 2.5, ...(mec ? { hand: 'L' } : {}), grip: 1 },
     build: (p) => {

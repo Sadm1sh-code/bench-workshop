@@ -5,6 +5,7 @@ import { readKicadPcb, isConnector, kicadPart, type KicadBoard } from '../lib/ki
 import { installed, MY_LIB, removeMyPart, saveMyPart, saveMyParts } from '../lib/store';
 import type { PinKind } from '../parts/types';
 import type { Project } from '../project';
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
@@ -42,7 +43,7 @@ function modal(title: string, sub: string, onClose: () => void) {
     el('div', { className: 'modal-head' },
       el('div', { className: 'modal-title', textContent: title }),
       el('div', { className: 'modal-sub', textContent: sub }),
-      el('button', { className: 'modal-x', textContent: '×', title: 'Close (Esc)', onclick: close })),
+      el('button', { className: 'modal-x', textContent: '×', title: t('ui_close_esc'), onclick: close })),
     body, foot));
   document.body.append(back);
   return { body, foot, close };
@@ -68,10 +69,10 @@ export async function importKicad(host: Host) {
   const name = input({ type: 'text', value: board.name });
   const color = input({ type: 'color', value: '#1d6b3a' });
   const which = el('select', { className: 'pm-input' },
-    el('option', { value: 'conn', textContent: 'Connectors and headers only (J, P, CN... )' }),
-    el('option', { value: 'tht', textContent: 'Every through-hole pad' })) as HTMLSelectElement;
-  const glbNote = el('span', { textContent: 'none: drawn as a plain board with blocks for its parts' });
-  const pickGlb = el('button', { textContent: 'Choose .glb...', onclick: async () => {
+    el('option', { value: 'conn', textContent: t('pm_kicad_conn') }),
+    el('option', { value: 'tht', textContent: t('pm_kicad_tht') })) as HTMLSelectElement;
+  const glbNote = el('span', { textContent: t('pm_kicad_glb_none') });
+  const pickGlb = el('button', { textContent: t('pm_choose_glb'), onclick: async () => {
     const g = await openBinary(['glb'], 'KiCad 3D export');
     if (!g) return;
     let s = '';
@@ -85,9 +86,9 @@ export async function importKicad(host: Host) {
     field('Board colour', color, '(when there is no 3D model)'),
     field('Pins on the bench', which, `Connectors found: ${conns.map((c) => `${c.ref} (${c.pads.length})`).join(', ') || 'none'}`),
     field('3D model (optional)', el('div', { className: 'pm-row' }, pickGlb, glbNote), 'KiCad: File > Export > glTF (.glb). Its look replaces the plain board.'),
-    el('div', { className: 'pm-note', textContent: 'Pins on the same net are joined, like the board\'s copper. To give the board a program or chip behaviour, put it in a library with code (see the library guide).' }),
+    el('div', { className: 'pm-note', textContent: t('pm_kicad_note') }),
   );
-  m.foot.append(el('span', { style: 'flex:1' }), el('button', { textContent: 'Cancel', onclick: m.close }), el('button', { className: 'primary', textContent: 'Import', onclick: async () => {
+  m.foot.append(el('span', { style: 'flex:1' }), el('button', { textContent: t('pm_cancel'), onclick: m.close }), el('button', { className: 'primary', textContent: t('pm_import'), onclick: async () => {
     const part = kicadPart(board, { id: slug(name.value), name: name.value.trim() || board.name, color: color.value, connectorsOnly: which.value === 'conn', glb: glb?.b64 });
     const r = await saveMyPart(part);
     host.log(r.ok ? `${part.name}: imported (${part.pins?.length ?? 0} pins) into My parts` : r.message, r.ok ? 'info' : 'bad');
@@ -128,31 +129,31 @@ export async function importModel(host: Host) {
   const name = input({ type: 'text', value: fileName.replace(/\.stl$/i, '') });
   const color = input({ type: 'color', value: '#e07a2e' });
   const unit = el('select', { className: 'pm-input' },
-    el('option', { value: 'mm', textContent: 'millimetres (3D printing, most CAD)' }),
-    el('option', { value: 'cm', textContent: 'centimetres' }),
-    el('option', { value: 'in', textContent: 'inches' }),
-    el('option', { value: 'm', textContent: 'metres (Blender)' })) as HTMLSelectElement;
+    el('option', { value: 'mm', textContent: t('pm_unit_mm') }),
+    el('option', { value: 'cm', textContent: t('pm_unit_cm') }),
+    el('option', { value: 'in', textContent: t('pm_unit_in') }),
+    el('option', { value: 'm', textContent: t('pm_unit_m') })) as HTMLSelectElement;
   const up = el('select', { className: 'pm-input' },
-    el('option', { value: 'z', textContent: 'Z is up (CAD, slicers)' }),
-    el('option', { value: 'y', textContent: 'Y is up' })) as HTMLSelectElement;
+    el('option', { value: 'z', textContent: t('pm_up_z') }),
+    el('option', { value: 'y', textContent: t('pm_up_y') })) as HTMLSelectElement;
   const scale = input({ type: 'number', value: '100', min: '1', max: '10000', step: '1' });
   const material = el('select', { className: 'pm-input' },
     ...M.MATERIALS.map((x) => el('option', { value: x.id, textContent: x.label })),
-    el('option', { value: 'custom', textContent: 'I know its weight' })) as HTMLSelectElement;
+    el('option', { value: 'custom', textContent: t('pm_mass_custom') })) as HTMLSelectElement;
   const grams = input({ type: 'number', value: '20', min: '0.5', step: '0.5', disabled: true });
   const fit = el('select', { className: 'pm-input' },
-    el('option', { value: 'detailed', textContent: 'Detailed: holes and hollows stay open (a few convex pieces)' }),
-    el('option', { value: 'simple', textContent: 'Simple: wrapped (one piece, like shrink wrap)' }),
-    el('option', { value: 'box', textContent: 'Box: just its box' })) as HTMLSelectElement;
+    el('option', { value: 'detailed', textContent: t('pm_shape_detailed') }),
+    el('option', { value: 'simple', textContent: t('pm_shape_simple') }),
+    el('option', { value: 'box', textContent: t('pm_shape_box') })) as HTMLSelectElement;
   const info = el('div', { className: 'pm-note' });
   // its separate pieces (not touching each other): each can be a part of its own, as a slicer splits
   // a plate into objects
   const splitBox = input({ type: 'checkbox', checked: true }) as HTMLInputElement;
   const splitNote = el('span');
   const splitRow = el('label', { className: 'pm-field', style: 'display:none' },
-    el('span', { textContent: 'Separate pieces' }),
+    el('span', { textContent: t('pm_separate') }),
     el('span', { className: 'pm-row' }, splitBox, splitNote),
-    el('small', { textContent: 'Each piece becomes its own part (numbered left to right), put on the bench where it sat in the model: gears, a lid, hands that move on their own. Untick to keep it all as one part.' }));
+    el('small', { textContent: t('pm_separate_note') }));
   let split: ReturnType<typeof M.splitPieces> = null;
   let prep: ReturnType<typeof M.prepareModel> | null = null;
   const density = () => M.MATERIALS.find((x) => x.id === material.value)?.density ?? 1;
@@ -181,7 +182,7 @@ export async function importModel(host: Host) {
     field('Physical shape', fit, 'What touches, rolls and stacks. Detailed takes a moment on import (only once).'),
     splitRow,
     info,
-    el('div', { className: 'pm-note', textContent: 'Once placed it is a part like any other: glue things to it, glue it to things, pin it to the bench, pick it up while running.' }),
+    el('div', { className: 'pm-note', textContent: t('pm_placed_note') }),
   );
   /** each piece its own part: its own solid shape and weight (a weight you typed shared by volume) */
   const importPieces = async (pieces: import('../lib/model').Piece[]) => {
@@ -211,7 +212,7 @@ export async function importModel(host: Host) {
     if (host.placeGroup) host.placeGroup(parts.map((p, i) => ({ typeId: `${MY_LIB}/${p.id}`, at: pieces[i].at, size: pieces[i].prep.size })));
     else host.place(`${MY_LIB}/${parts[0].id}`);
   };
-  const go = el('button', { className: 'primary', textContent: 'Import' }) as HTMLButtonElement;
+  const go = el('button', { className: 'primary', textContent: t('pm_import') }) as HTMLButtonElement;
   go.onclick = async () => {
     if (!prep) return;
     go.disabled = true;
@@ -241,7 +242,7 @@ export async function importModel(host: Host) {
       go.textContent = 'Import';
     }
   };
-  m.foot.append(el('span', { style: 'flex:1' }), el('button', { textContent: 'Cancel', onclick: m.close }), go);
+  m.foot.append(el('span', { style: 'flex:1' }), el('button', { textContent: t('pm_cancel'), onclick: m.close }), go);
 }
 
 // ------------------------------------------------------------------------------------------ part maker
@@ -270,15 +271,15 @@ export function makePart(host: Host, startFrom?: string) {
   const color = input({ type: 'color', value: '#1d6b3a' });
   const w = input({ type: 'number', value: '5', min: '0.5', step: '0.1' });
   const d = input({ type: 'number', value: '3', min: '0.5', step: '0.1' });
-  const t = input({ type: 'number', value: '0.16', min: '0.05', step: '0.01' });
+  const th = input({ type: 'number', value: '0.16', min: '0.05', step: '0.01' });
   const mass = input({ type: 'number', value: '8', min: '0.5', step: '0.5' });
-  const desc = input({ type: 'text', value: '', placeholder: 'What it is, how to wire it' });
+  const desc = input({ type: 'text', value: '', placeholder: t('pm_desc_ph') });
   const prog = input({ type: 'checkbox' });
   // an optional 3D model for its look (metres, Y up, like KiCad's or Blender's .glb export)
   let glb: string | undefined;
-  const glbNote = el('span', { textContent: 'none: drawn as a plain board' });
-  const glbUp = input({ type: 'number', value: '0', step: '0.01', style: 'width:80px', title: 'Raise or lower the model (cm)' });
-  const pickGlb = el('button', { textContent: 'Choose .glb...', onclick: async () => {
+  const glbNote = el('span', { textContent: t('pm_board_glb_none') });
+  const glbUp = input({ type: 'number', value: '0', step: '0.01', style: 'width:80px', title: t('pm_glb_up_title') });
+  const pickGlb = el('button', { textContent: t('pm_choose_glb'), onclick: async () => {
     const { openBinary } = await import('../files');
     const g = await openBinary(['glb'], '3D model');
     if (!g) return;
@@ -287,20 +288,20 @@ export function makePart(host: Host, startFrom?: string) {
     glb = btoa(s);
     glbNote.textContent = `${g.name.split(/[\\/]/).pop()} (${(g.bytes.length / 1048576).toFixed(1)} MB)`;
   } });
-  const dropGlb = el('button', { textContent: 'No model', onclick: () => { glb = undefined; glbNote.textContent = 'none: drawn as a plain board'; } });
+  const dropGlb = el('button', { textContent: t('pm_board_no_model'), onclick: () => { glb = undefined; glbNote.textContent = t('pm_board_glb_none'); } });
   const logic = el('select', { className: 'pm-input' }, el('option', { value: '3.3', textContent: '3.3 V logic' }), el('option', { value: '5', textContent: '5 V logic' })) as HTMLSelectElement;
   const rowsBox = el('div', { className: 'pm-rows' });
   const rows: RowForm[] = [];
   const addRow = (pins = '', x = 0.3, z = 0.3, dir: 'x' | 'z' = 'x') => {
     const r: RowForm = {
-      pins: input({ type: 'text', value: pins, placeholder: 'GND, VCC, D2, D3, SDA, SCL', style: 'flex:3' }),
+      pins: input({ type: 'text', value: pins, placeholder: t('pm_pins_ph'), style: 'flex:3' }),
       x: input({ type: 'number', value: String(x), step: '0.254', style: 'width:70px' }),
       z: input({ type: 'number', value: String(z), step: '0.254', style: 'width:70px' }),
-      dir: el('select', { className: 'pm-input' }, el('option', { value: 'x', textContent: 'across', selected: dir === 'x' }), el('option', { value: 'z', textContent: 'down', selected: dir === 'z' })) as HTMLSelectElement,
+      dir: el('select', { className: 'pm-input' }, el('option', { value: 'x', textContent: t('pm_dir_across'), selected: dir === 'x' }), el('option', { value: 'z', textContent: t('pm_dir_down'), selected: dir === 'z' })) as HTMLSelectElement,
     };
     rows.push(r);
     const line = el('div', { className: 'pm-row' }, r.pins, el('span', { textContent: 'x' }), r.x, el('span', { textContent: 'z' }), r.z, r.dir,
-      el('button', { textContent: '×', title: 'Remove this row', onclick: () => { rows.splice(rows.indexOf(r), 1); line.remove(); } }));
+      el('button', { textContent: '×', title: t('pm_remove_row'), onclick: () => { rows.splice(rows.indexOf(r), 1); line.remove(); } }));
     rowsBox.append(line);
   };
   const fill = (p: LibPart | undefined) => {
@@ -315,7 +316,7 @@ export function makePart(host: Host, startFrom?: string) {
     color.value = p.shape[0]?.color ?? '#1d6b3a';
     w.value = String(board[0]);
     d.value = String(board[2]);
-    t.value = String(board[1]);
+    th.value = String(board[1]);
     mass.value = String(p.mass);
     desc.value = p.description ?? '';
     prog.checked = !!p.sketch;
@@ -330,27 +331,27 @@ export function makePart(host: Host, startFrom?: string) {
 
   m.body.append(
     field('Start from', pick),
-    el('div', { className: 'pm-grid' }, field('Name', name), field('Colour', color), field('Width (cm, across)', w), field('Depth (cm, front to back)', d), field('Thickness (cm)', t), field('Weight (g)', mass)),
+    el('div', { className: 'pm-grid' }, field('Name', name), field('Colour', color), field('Width (cm, across)', w), field('Depth (cm, front to back)', d), field('Thickness (cm)', th), field('Weight (g)', mass)),
     field('Description', desc),
-    field('3D model (optional)', el('div', { className: 'pm-row' }, pickGlb, dropGlb, glbNote, el('span', { textContent: 'raise (cm)' }), glbUp),
+    field(t('pm_field_model'), el('div', { className: 'pm-row' }, pickGlb, dropGlb, glbNote, el('span', { textContent: t('pm_raise_cm') }), glbUp),
       'A .glb in metres with Y up (KiCad: File > Export > glTF; Blender: export glTF binary), centred on the board. It replaces the plain board look; the pins stay where the rows say.'),
-    el('div', { className: 'pm-sub', textContent: 'Header rows: pin names in order, where the first pin is (cm from the board\'s back-left corner), and which way the row runs. Every GND pin (GND, GND2...) is joined to the others.' }),
+    el('div', { className: 'pm-sub', textContent: t('pm_header_note') }),
     rowsBox,
     el('div', { className: 'pm-row' }, el('button', { textContent: '+ Add a row', onclick: () => addRow('', 0.3, Number(d.value) - 0.3) })),
-    field('Microcontroller', el('div', { className: 'pm-row' }, prog, el('span', { textContent: 'It runs sketches written in the app' }), logic),
+    field(t('pm_field_mcu'), el('div', { className: 'pm-row' }, prog, el('span', { textContent: t('pm_runs_sketches') }), logic),
       'Pin numbers come from the names: D7, GP7, IO7 or 7 = pin 7; A0-A5 = analog 26-31. Power: VIN (5-12 V) and GND, or its USB.'),
   );
   m.foot.append(
-    ...(startFrom || mine.length ? [el('button', { className: 'danger', textContent: 'Delete part', title: 'Remove the chosen part from My parts', onclick: async () => {
+    ...(startFrom || mine.length ? [el('button', { className: 'danger', textContent: t('pm_delete_part'), title: t('pm_delete_part_title'), onclick: async () => {
       if (!pick.value || !confirm(`Delete "${pick.selectedOptions[0].textContent}" from My parts?`)) return;
       const r = await removeMyPart(pick.value, host.project());
       host.log(r.message, r.ok ? 'info' : 'warn');
       if (r.ok) m.close();
     } })] : []),
     el('span', { style: 'flex:1' }),
-    el('button', { textContent: 'Cancel', onclick: m.close }),
-    el('button', { className: 'primary', textContent: 'Save part', onclick: async () => {
-      const W = Number(w.value) || 5, D = Number(d.value) || 3, T = Number(t.value) || 0.16;
+    el('button', { textContent: t('pm_cancel'), onclick: m.close }),
+    el('button', { className: 'primary', textContent: t('pm_save_part'), onclick: async () => {
+      const W = Number(w.value) || 5, D = Number(d.value) || 3, T = Number(th.value) || 0.16;
       const pinRows: LibPinRow[] = [];
       const all: string[] = [];
       for (const r of rows) {

@@ -40,6 +40,7 @@ import { Stage } from './stage';
 import { HandModel } from './hand';
 import { PinGraph } from './ui/pingraph';
 import { disposeView, makeView, setHighlight, viewMeshes, type PartView } from './views';
+import { getLang, setLang, t, type Lang } from './i18n';
 
 type Mode = 'build' | 'run' | 'paused';
 const AUTOSAVE_KEY = 'bench-workshop.autosave';
@@ -117,7 +118,7 @@ export class App {
       }
       try { localStorage.setItem('bench.api', this.api.on ? '1' : '0'); } catch { /* not kept */ }
     } catch (e: any) {
-      this.log(`control API: could not open port 7420 (${e?.message ?? e}): is another copy using it?`, 'bad');
+      this.log(t('log_api_bad', { e: e?.message ?? e }), 'bad');
     }
     this.refreshAll();
   }
@@ -192,9 +193,9 @@ export class App {
       for (const p of problems) this.log(p, 'warn');
     },
     makers: [
-      { label: 'Import KiCad board...', title: 'Make a part from a KiCad board (.kicad_pcb, and its 3D export if you have it)', run: () => importKicad(this.partHost) },
-      { label: 'Import 3D model (.stl)...', title: 'Bring in your own design (.stl from CAD or a slicer) as a part: see how it looks and works on the bench', run: () => importModel(this.partHost) },
-      { label: 'Make a part...', title: 'Make a board here: size, colour, header rows, a microcontroller', run: () => makePart(this.partHost) },
+      { label: t('maker_kicad'), title: t('maker_kicad_title'), run: () => importKicad(this.partHost) },
+      { label: t('maker_stl'), title: t('maker_stl_title'), run: () => importModel(this.partHost) },
+      { label: t('maker_part'), title: t('maker_part_title'), run: () => makePart(this.partHost) },
     ],
   });
   private partHost = {
@@ -253,7 +254,11 @@ export class App {
   };
   private hintEl = el('div', { className: 'hint' });
   private toastHost = el('div', { className: 'toast-host' });
-  private statusEls = { mode: el('span', { className: 'mode-pill mode-build', textContent: 'BUILD' }), parts: el('span'), time: el('span'), log: el('span', { id: 'log' }) };
+  private statusEls = { mode: el('span', { className: 'mode-pill mode-build', textContent: t('mode_build') }), parts: el('span'), time: el('span'), log: el('span', { id: 'log' }) };
+  setModeLabel(m: Mode) {
+    this.statusEls.mode.className = 'mode-pill mode-' + m;
+    this.statusEls.mode.textContent = m === 'build' ? t('mode_build') : m === 'run' ? t('mode_run') : t('mode_paused');
+  }
   private readouts: (() => void)[] = [];
   private controlsRedraw = 0;
   /** a run changed parts' settings (batteries' charge): saved once it stops */
@@ -418,13 +423,13 @@ export class App {
       if (project && project.parts.length) {
         const shelf = this.shelfTime(project);
         this.project = project;
-        this.log(`your last bench is back (${project.parts.length} parts)` + (problems.length ? `; ${problems.join('; ')}` : '') + (shelf ? `; ${shelf}` : ''));
+        this.log(t('log_ready', { n: project.parts.length }) + (problems.length ? `; ${problems.join('; ')}` : '') + (shelf ? `; ${shelf}` : ''));
       }
     }
     this.rebuild();
     this.refreshAll();
     requestAnimationFrame((t) => this.frame(t));
-    this.log('ready: pick a part on the left, then click on the bench to place it');
+    this.log(t('log_ready_place'));
   }
 
   // ------------------------------------------------------------------------------------ messages
@@ -491,7 +496,7 @@ export class App {
     const length = wireLengthFor(pinWorld(this.views, a)!.distanceTo(pinWorld(this.views, b)!));
     this.project.wires.push({ id, a, b, color: color ?? WIRE_COLORS[this.project.wires.length % WIRE_COLORS.length], length });
     this.changed(false);
-    this.log(`wired ${this.nameOf(a.uid)} ${a.pin} to ${this.nameOf(b.uid)} ${b.pin} (${length} cm of wire)`);
+    this.log(t('log_wired', { a: this.nameOf(a.uid), apin: a.pin, b: this.nameOf(b.uid), bpin: b.pin, len: length }));
     return id;
   }
   deleteWire(id: string) {
@@ -499,7 +504,7 @@ export class App {
     this.project.wires = this.project.wires.filter((w) => w.id !== id);
     if (this.selectedWire === id) this.selectedWire = null;
     this.changed(false);
-    this.log('wire removed');
+    this.log(t('log_wire_removed'));
   }
   toggleWiring(on = !this.wiring) {
     if (this.mode !== 'build') this.stop();
@@ -521,7 +526,7 @@ export class App {
     this.project.programs[uid] = { ...prog, firmware: btoa(b64), firmwareName: f.name.split(/[\\/]/).pop() };
     this.dirty = true;
     this.dock.refreshFirmwareNote();
-    this.log(`${this.nameOf(uid)} will run ${f.name.split(/[\\/]/).pop()} (${Math.round(bytes.length / 1024)} KB)`);
+    this.log(t('log_firmware', { name: this.nameOf(uid), file: f.name.split(/[\\/]/).pop() ?? f.name, kb: Math.round(bytes.length / 1024) }));
   }
 
   private snapshot() {
@@ -782,9 +787,9 @@ export class App {
     if (hit.ground || !this.grid.snap) this.gridDots.visible = false;
     const m = this.placingPose(hit, pl.spin, true, pl.type);
     m.decompose(pl.ghost.root.position, pl.ghost.root.quaternion, pl.ghost.root.scale);
-    const onto = hit.ground ? 'the bench' : this.project.parts.find((p) => p.uid === hit.object.userData.uid)?.name;
+    const onto = hit.ground ? t('hint_onto_bench') : this.project.parts.find((p) => p.uid === hit.object.userData.uid)?.name;
     const inHoles = !hit.ground && this.fitInHoles(pl.ghost, hit.object.userData.uid);
-    this.hint(`Click to put ${pl.type.name} on ${onto}${hit.ground ? '' : inHoles ? ' (its legs go in the holes under them)' : ' (it gets glued to it)'}  ·  R turn  ·  Shift-click keeps placing  ·  Esc stop`);
+    this.hint(t('hint_place_move', { name: pl.type.name, onto: onto ?? '', holes: hit.ground ? '' : inHoles ? t('hint_holes') : t('hint_glued') }));
   }
   private placingClick(ev: PointerEvent) {
     const pl = this.placing!;
@@ -803,7 +808,7 @@ export class App {
     this.gridDots.visible = false;
     this.project.parts.push(inst);
     this.changed();
-    this.log(`${inst.name} placed${parent ? ` on ${this.nameOf(parent.uid)}` : ''}`);
+    this.log(t('log_placed', { name: inst.name, on: parent ? t('log_placed_on', { name: this.nameOf(parent.uid) }) : '' }));
     if (!ev.shiftKey) {
       this.cancelPlacing();
       this.select(inst.uid);
@@ -927,7 +932,7 @@ export class App {
       if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) inside.push(v.inst.uid);
     }
     if (inside.length) this.selectMore(inside);
-    else this.log('no parts in that box');
+    else this.log(t('log_no_parts_in_box'));
     return true;
   }
 
@@ -941,7 +946,7 @@ export class App {
     const uid = hit.object.userData.uid as string, body = (hit.object.userData.body as string) ?? 'body';
     const obj = this.views.get(uid)?.bodies.get(body);
     if (!uid || !obj || this.sim?.poseOf(uid, body)?.fixed !== false) {
-      this.log(`${uid ? this.nameOf(uid) : 'that'} is fixed in place: only loose pieces can be carried`, 'warn');
+      this.log(t('log_fixed_cant_carry', { what: uid ? this.nameOf(uid) : t('that') }), 'warn');
       return;
     }
     const key = `${uid}/${body}`;
@@ -949,7 +954,7 @@ export class App {
     else this.runMarks.set(key, { uid, body, local: obj.worldToLocal(hit.point.clone()).toArray() as V3 });
     this.showMarks();
     const n = this.runMarks.size;
-    this.hint(n ? `${n} piece${n > 1 ? 's' : ''} marked (orange): drag one of them to carry them all  ·  Ctrl+click another to add it, or a marked one to take it out  ·  Ctrl+click empty space or Esc to clear` : 'No pieces marked');
+    this.hint(n ? t('hint_marked', { n, s: n > 1 ? 's' : '' }) : t('hint_no_marked'));
   }
   clearMarks() {
     this.runMarks.clear();
@@ -960,16 +965,27 @@ export class App {
     for (const v of this.views.values()) setHighlight(v, marked.has(v.inst.uid), 0xff9f1c);
   }
 
-  private applySelection() {
-    const all = new Set(this.selectedAll());
-    for (const v of this.views.values()) setHighlight(v, all.has(v.inst.uid));
-    const v = this.selected ? this.views.get(this.selected) : null;
-    if (v && this.mode === 'build' && !this.wiring) {
-      this.placePivot(v);
-      this.stage.gizmo.attach(this.pivot);
-    } else this.stage.gizmo.detach();
-    this.refreshMarkers();
-  }
+    private applySelection() {
+      const all = new Set(this.selectedAll());
+      for (const v of this.views.values()) setHighlight(v, all.has(v.inst.uid));
+      const v = this.selected ? this.views.get(this.selected) : null;
+      if (v && this.mode === 'build' && !this.wiring) {
+        this.placePivot(v);
+        this.stage.gizmo.attach(this.pivot);
+      } else this.stage.gizmo.detach();
+      this.refreshMarkers();
+      this.stage.onWheelKeepTarget = !!v;
+      if (v) {
+        // (камера наводится на выбранную деталь: цель — её центр, камера сохраняет ракурс и дистанцию)
+        const c = this.pivotPoint(v, 'centre');
+        const cam = this.stage.camera;
+        const offset = cam.position.clone().sub(this.stage.orbit.target);
+        this.stage.orbit.target.copy(c);
+        cam.position.copy(c).add(offset);
+        (this.stage.orbit as any).update?.();
+        cam.lookAt(c);
+      }
+    }
 
   // ------------------------------------------------------------------------------------ the pivot
   /** where the move / turn arrows sit on the selected part: its centre (default), its centre of mass,
@@ -1194,7 +1210,7 @@ export class App {
     this.selected = null;
     this.multi.clear();
     this.changed();
-    this.log(`${names.length > 1 ? `${names.length} parts (${names.join(', ')})` : names[0]} removed (anything glued to ${names.length > 1 ? 'them' : 'it'} stays where it was, loose)`);
+    this.log(t('log_removed', { what: names.length > 1 ? `${names.length} parts (${names.join(', ')})` : names[0] }));
   }
   /** Copy the selected part (with what's glued on it), or all the selected parts, as they sit: the
    *  copies keep their places from each other, a little to the side, and become the selection. */
@@ -1235,7 +1251,7 @@ export class App {
     const main = this.selected && map.has(this.selected) ? map.get(this.selected)! : map.get(roots[0])!;
     this.select(main);
     if (roots.length > 1) this.selectMore(roots.map((r) => map.get(r)!).filter((u) => u !== main));
-    this.log(`duplicated (${copies.length} part${copies.length > 1 ? 's' : ''})`);
+    this.log(t('log_duplicated', { n: copies.length, s: copies.length > 1 ? 's' : '' }));
   }
   unglueSelected() {
     const inst = this.instOf(this.selected);
@@ -1243,7 +1259,7 @@ export class App {
     this.snapshot();
     this.setWorld(inst, this.worldOf(inst), null);
     this.changed();
-    this.log(`${inst.name} is loose now`);
+    this.log(t('log_unglued', { name: inst.name }));
   }
   /** a part's pulley (or gear) that a belt can go round: its mechanical description */
   private beltWheel(uid: string) {
@@ -1252,12 +1268,12 @@ export class App {
   }
   addBelt(a: string, b: string) {
     if (!this.beltWheel(a) || !this.beltWheel(b)) {
-      this.log(`a belt goes between two pulleys: ${this.nameOf(b)} isn't one`, 'warn');
+      this.log(t('log_belt_not_pulley', { name: this.nameOf(b) }), 'warn');
       this.refreshInspector();
       return null;
     }
     if ((this.project.belts ?? []).some((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a))) {
-      this.log(`${this.nameOf(a)} and ${this.nameOf(b)} already have a belt`, 'warn');
+      this.log(t('log_belt_exists', { a: this.nameOf(a), b: this.nameOf(b) }), 'warn');
       return null;
     }
     this.snapshot();
@@ -1265,7 +1281,7 @@ export class App {
     (this.project.belts ??= []).push(belt);
     this.changed();
     const ra = this.beltWheel(a)!.radius, rb = this.beltWheel(b)!.radius;
-    this.log(`belt from ${this.nameOf(a)} to ${this.nameOf(b)}: ${this.nameOf(b)} turns ${(ra / rb).toFixed(2)}x as fast, the same way`);
+    this.log(t('log_belt_added', { a: this.nameOf(a), b: this.nameOf(b), ratio: (ra / rb).toFixed(2) }));
     return belt.id;
   }
   removeBelt(id: string) {
@@ -1280,14 +1296,14 @@ export class App {
     if (!pa || !pb) return null;
     const d = pa.distanceTo(pb);
     if (d < 0.3) {
-      this.log('a rubber band needs its two ends apart', 'warn');
+      this.log(t('log_band_too_short'), 'warn');
       return null;
     }
     this.snapshot();
     const band: Band = { id: newUid(), a, b, rest: Math.max(0.5, Math.round(d * 0.85 * 10) / 10), width: 1.5, thick: 0.8, color: '#c8553d' };
     (this.project.bands ??= []).push(band);
     this.changed();
-    this.log(`rubber band from ${this.nameOf(a.uid)} to ${this.nameOf(b.uid)}: ${band.rest} cm unstretched, ${d.toFixed(1)} cm on (${(bandK(band) / 1e5).toFixed(2)} N per cm it stretches)`);
+    this.log(t('log_band_added', { a: this.nameOf(a.uid), b: this.nameOf(b.uid), rest: band.rest, d: d.toFixed(1), k: (bandK(band) / 1e5).toFixed(2) }));
     return band.id;
   }
   removeBand(id: string) {
@@ -1373,14 +1389,14 @@ export class App {
     const inst = this.instOf(this.gluing)!;
     this.gluing = null;
     if (subtree(this.project.parts, inst.uid).has(targetUid)) {
-      this.log(`can't glue ${inst.name} to ${this.nameOf(targetUid)}: that one is already glued onto ${inst.name}`, 'warn');
+      this.log(t('log_glue_cycle', { name: inst.name, target: this.nameOf(targetUid) }), 'warn');
       this.refreshInspector();
       return;
     }
     this.snapshot();
     this.setWorld(inst, this.worldOf(inst), { uid: targetUid, body });
     this.changed();
-    this.log(`${inst.name} glued to ${this.nameOf(targetUid)} (${body})`);
+    this.log(t('log_glued', { name: inst.name, target: this.nameOf(targetUid), body }));
   }
 
   // ------------------------------------------------------------------------------------ running
@@ -1427,7 +1443,7 @@ export class App {
         const w = this.runWires?.find((x) => x.id === id);
         if (!w) return;
         this.unplug(w, end, `pulled with ${n.toFixed(1)} N`);
-        this.log(`a wire was pulled off its pin: ${this.pinLabel(w[end])} (${n.toFixed(1)} N). Drag its plug back onto a pin, or press Stop; give it more length (select it) if it needs to reach further.`, 'warn');
+        this.log(t('log_wire_snapped', { pin: this.pinLabel(w[end]), n: n.toFixed(1) }), 'warn');
       };
       this.net = new BenchNetwork(this.project.wifi ?? DEFAULT_WIFI, (m, l) => this.log(m, l));
       const hooks: DeviceHooks = {
@@ -1525,7 +1541,7 @@ export class App {
     this.mode = 'build';
     this.rebuild(); // everything back where it was built
     this.refreshAll();
-    this.log('stopped: back to building (positions as built)');
+    this.log(t('log_stopped'));
     if (this.paramsTouched) {
       // (batteries keep the charge they ran down to: saved with the project)
       this.paramsTouched = false;
@@ -1578,6 +1594,8 @@ export class App {
         this.hand.place(gp, this.stage.camera);
       }
     }
+    // (WASD / стрелки двигают камеру и в сборке, и в запуске, если ничего не держим)
+    if (!this.grabLine.visible) this.moveCameraKeys(dt);
     // the camera never rolls, whatever turned it
     if (this.stage.camera.up.y !== 1) this.stage.camera.up.set(0, 1, 0);
     this.wires.sync(this.wiresNow(), this.views, this.selectedWire, dt);
@@ -1634,8 +1652,8 @@ export class App {
       }
     }
     this.hint(pin
-      ? `${this.pinLabel(pin)}  ·  click to ${this.wireStart ? 'connect' : 'start a wire'}`
-      : this.wireStart ? `From ${this.pinLabel(this.wireStart)}: click the pin to wire it to  ·  Esc cancel` : 'Wire tool: click a pin, then another pin  ·  C or Esc to leave');
+      ? t('hint_pin_click', { pin: this.pinLabel(pin), action: this.wireStart ? t('action_connect') : t('action_start_wire') })
+      : this.wireStart ? t('hint_wire_from', { pin: this.pinLabel(this.wireStart) }) : t('hint_wire_start'));
   }
   private wiringClick(ev: PointerEvent) {
     const pin = this.pinAt(ev);
@@ -1703,14 +1721,14 @@ export class App {
     } else if (on) {
       // (building: a wire too short for where it now goes is given the length it needs)
       const path = this.wirePathLength(w);
-      if (w.jumper && path !== null && path > (w.length ?? 0)) this.log(`that ${w.jumper} cm jumper is ${(path - (w.length ?? 0)).toFixed(1)} cm too short to reach there: use a longer one`, 'warn');
+      if (w.jumper && path !== null && path > (w.length ?? 0)) this.log(t('log_jumper_short', { len: w.jumper, need: (path - (w.length ?? 0)).toFixed(1) }), 'warn');
       else if (path !== null && path > (w.length ?? 0)) {
         w.length = wireLengthFor(path);
-        this.log(`that wire needed to be longer to reach: it is ${w.length} cm now`);
+        this.log(t('log_wire_longer', { len: w.length }));
       }
     }
     const other = end === 'a' ? 'b' : 'a';
-    this.log(`plug pushed onto ${this.pinLabel(pin)}${on ? `: it connects to ${this.pinLabel(w[other])}` : ' (its other end is still loose)'}`);
+    this.log(t('log_plug_in', { pin: this.pinLabel(pin), other: on ? t('log_plug_connect', { other: this.pinLabel(w[other]) }) : t('log_plug_loose_end') }));
     console.info(`[wire] ${w.id}: ${end} end on ${pin.uid}/${pin.pin}; ${on ? 'both ends on, it carries current' : 'other end loose'}${this.sim ? ', circuit redone' : ''}`);
   }
   /** the plug or bend point (of the selected wire) nearest the mouse on screen, within 12 px */
@@ -1741,7 +1759,7 @@ export class App {
     this.stage.camera.getWorldDirection(n);
     this.plugDrag = { wireId: got.wireId, end: got.end, bend: got.bend, from: got.at.clone(), plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, got.at), pulled: false, loose: !!(got.end && w.loose?.[got.end]), sx: ev.clientX, sy: ev.clientY };
     this.stage.orbit.enabled = false;
-    if (got.end) this.hint(this.plugDrag.loose ? 'Carry the plug onto a pin to push it on' : `${this.pinLabel(w[got.end])}: pull to take the plug off`);
+    if (got.end) this.hint(this.plugDrag.loose ? t('hint_plug_loose') : t('hint_plug_take', { pin: this.pinLabel(w[got.end]) }));
     return true;
   }
   /** how far (cm) a plug must be pulled before it comes off its pin */
@@ -1768,10 +1786,10 @@ export class App {
       const pw = pin && pinWorld(this.views, pin), f = pin && pinFacing(this.views, pin);
       if (pin && pw && f) {
         this.wires.drag!.at.copy(pw).addScaledVector(f, PLUG_L);
-        this.hint(`${this.pinLabel(pin)}: let go to push the plug on`);
+        this.hint(t('hint_plug_letgo'));
       } else {
         this.wires.drag!.at.copy(target);
-        this.hint(this.mode === 'build' ? 'Carrying the plug: let go over a pin to push it on, anywhere else to leave it lying there' : 'Carrying the plug: let go over a pin to push it on, anywhere else to drop it');
+        this.hint(this.mode === 'build' ? t('hint_carry_plug_build') : t('hint_carry_plug_run'));
       }
     } else if (g.bend !== undefined && w.bends?.[g.bend]) {
       // a bend point: onto the part under the mouse (it rides on it), or in the air where it is
@@ -1785,7 +1803,7 @@ export class App {
         body.updateWorldMatrix(true, false);
         w.bends[g.bend] = { uid: v.inst.uid, p: body.worldToLocal(at).toArray().map((x) => Math.round(x * 1000) / 1000) as V3 };
       } else w.bends[g.bend] = { p: at.toArray().map((x) => Math.round(x * 1000) / 1000) as V3 };
-      this.hint(v ? `Bend point on ${v.inst.name}: let go to clip it there` : 'Bend point in the air: let go to leave it there  ·  double-click it to take it out');
+      this.hint(v ? t('hint_bend_part', { name: v.inst.name }) : t('hint_bend_air'));
     }
   }
   /** let go of a plug or bend point; false if it was only a click (no pull) */
@@ -1807,7 +1825,7 @@ export class App {
           if (hit) at.copy(hit.point).addScaledVector(hit.normal ?? new THREE.Vector3(0, 1, 0), 0.13);
         }
         w.loose = { ...w.loose, [g.end]: at.toArray().map((x) => Math.round(x * 1000) / 1000) as V3 };
-        this.log(`a wire's plug is loose (it was on ${this.pinLabel(w[g.end])}): drag it onto a pin to push it on`);
+        this.log(t('log_plug_loose', { pin: this.pinLabel(w[g.end]) }));
         console.info(`[wire] ${w.id}: ${g.end} end left loose at (${w.loose[g.end]!.join(', ')})`);
       }
       this.refreshMarkers();
@@ -1849,7 +1867,7 @@ export class App {
       this.refreshInspector();
       console.info(`[wire] ${id}: bend point added in the run${v ? ` on ${v.inst.name}` : ' in the air'}; ${w.bends.length} now (gone when the run stops)`);
     } else this.changed(false);
-    this.log(`bend point added${v ? ` (clipped to ${v.inst.name})` : ' (held in the air)'}${running ? ' for this run' : ''}: drag it to route the wire, double-click it to take it out`);
+    this.log(t('log_bend_added', { on: v ? t('log_bend_on', { name: v.inst.name }) : t('log_bend_air'), run: running ? t('log_bend_for_run') : '' }));
   }
   private removeBend(id: string, i: number) {
     const w = this.wiresNow().find((x) => x.id === id);
@@ -1862,7 +1880,7 @@ export class App {
       this.refreshInspector();
       console.info(`[wire] ${id}: bend point ${i} taken out in the run; ${w.bends?.length ?? 0} left`);
     } else this.changed(false);
-    this.log('bend point taken out');
+    this.log(t('log_bend_removed'));
   }
 
   // ------------------------------------------------------------------------------------ the hand
@@ -1874,18 +1892,18 @@ export class App {
       const rb = sim.heldBody();
       const before = rb ? sim.pinCount(rb) : 0;
       const n = sim.pinHeld();
-      if (n < 0) { this.hint('That can not be pinned'); return; }
+      if (n < 0) { this.hint(t('log_cant_pin')); return; }
       if (n > before || (n === before && n === 3)) {
         const what = n === 1 ? 'it can only turn about that point; grab it somewhere else to swing it, X there adds a second pin (a hinge)'
           : n === 2 ? 'a hinge: it only turns about the line through the two pins; a third pin off that line holds it still'
           : 'three pins: it is held still (X on a pin takes it out)';
-        this.log(`pinned (${n}): ${what}`);
-        this.hint(`Pinned (${n}): ${what}`);
+        this.log(t('log_pinned', { n, what }));
+        this.hint(t('hint_pinned', { n, what }));
         // (the point held can't move now: the hand lets go so the next grab can swing it)
         if (this.lastPointer) this.releaseGrab(this.lastPointer);
       } else {
-        this.log(`pin taken out: ${n} left`);
-        this.hint(n ? `Pin taken out: ${n} left` : 'Pin taken out: it moves freely');
+        this.log(t('log_pin_out', { n }));
+        this.hint(n ? t('hint_pin_out_n', { n }) : t('hint_pin_out_free'));
       }
       return;
     }
@@ -1897,7 +1915,7 @@ export class App {
     const piece = o?.userData.clump as { rb: RAPIER_NS.RigidBody } | undefined;
     const rb = piece ? piece.rb : o ? sim.bodyOf(o) : null;
     const n = rb ? sim.unpin(rb) : 0;
-    this.hint(n ? `Took out ${n} pin${n > 1 ? 's' : ''}: it moves freely` : 'X: hold a piece and press X to pin it at that point; X over a pinned piece takes its pins out');
+    this.hint(n ? t('hint_pin_took', { n, s: n > 1 ? 's' : '' }) : t('hint_pin_x_help'));
   }
   /** Let go of what the grab holds. */
   private releaseGrab(ev: { clientX: number; clientY: number }) {
@@ -1926,6 +1944,46 @@ export class App {
       cam.getWorldDirection(n);
       this.grabPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, t);
     }
+  }
+  /** WASD / стрелки двигают камеру (и цель орбиты) по горизонтали; Q/E — поворот; R/F — вверх/вниз. */
+  private moveCameraKeys(dt: number) {
+    const k = this.keysDown;
+    if (!k.size) return;
+    const tag = (document.activeElement as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const noPart = !(this.selected && this.mode === 'build');
+    const cam = this.stage.camera, o = this.stage.orbit;
+    const fwd = new THREE.Vector3();
+    cam.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) return;
+    fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+    const move = new THREE.Vector3();
+    if (noPart && (k.has('w') || k.has('arrowup'))) move.add(fwd);
+    if (noPart && (k.has('s') || k.has('arrowdown'))) move.sub(fwd);
+    if (noPart && (k.has('d') || k.has('arrowright'))) move.add(right);
+    if (noPart && (k.has('a') || k.has('arrowleft'))) move.sub(right);
+    if (noPart && k.has('r')) move.y += 1;
+    if (noPart && k.has('f')) move.y -= 1;
+    if (k.has('t')) move.y += 1;
+    if (k.has('g')) move.y -= 1;
+    // (Z / X: поворот камеры вокруг цели; Q / E — только если деталь не выбрана)
+    const turn = (k.has('z') ? 1 : 0) - (k.has('x') ? 1 : 0) + (noPart ? (k.has('q') ? 1 : 0) - (k.has('e') ? 1 : 0) : 0);
+    if (turn) {
+      const off = cam.position.clone().sub(o.target);
+      const sph = new THREE.Spherical().setFromVector3(off);
+      sph.theta += turn * 1.5 * dt;
+      cam.position.copy(o.target).add(new THREE.Vector3().setFromSpherical(sph));
+      cam.lookAt(o.target);
+      o.update?.();
+    }
+    if (move.lengthSq() < 1e-6) return;
+    const speed = (k.has('shift') ? 40 : 18) * dt;
+    move.normalize().multiplyScalar(speed);
+    cam.position.add(move);
+    o.target.add(move);
+    o.update?.();
   }
   /** Each frame while holding something: WASD move the camera (as it faces), R / F up and down, and
    *  what it holds comes along, staying where it is in front of the camera. Shift is faster. */
@@ -2017,7 +2075,7 @@ export class App {
       this.hand.setPose('flat');
       this.hand.place(at, this.stage.camera);
       this.sim.handPush(at);
-      this.hint(`Pushing with the ball: move the mouse to shove things${this.pushLift ? ` (${this.pushLift.toFixed(1)} cm up)` : ''}, wheel raises / lowers it, let go of Shift to stop`);
+      this.hint(t('hint_pushing', { up: this.pushLift ? t('hint_pushing_up', { cm: this.pushLift.toFixed(1) }) : '' }));
       return;
     }
     this.sim.handPush(null);
@@ -2077,7 +2135,7 @@ export class App {
             this.stage.orbit.enabled = false;
             this.hand.setPose('pour');
             this.hand.place(src, this.stage.camera);
-            this.hint(`Pouring ${this.water.rate} mL a second: move the mouse to aim, let go to stop  ·  P: back to the grabbing hand`);
+            this.hint(t('hint_pouring', { rate: this.water.rate }));
             c.setPointerCapture(ev.pointerId);
             console.info(`[fluid] pouring from (${src.x.toFixed(1)}, ${src.y.toFixed(1)}, ${src.z.toFixed(1)}) at ${this.water.rate} mL/s`);
           }
@@ -2104,8 +2162,8 @@ export class App {
           const piece = o?.userData.clump as { rb: RAPIER_NS.RigidBody; name: string } | undefined;
           if (piece ? this.sim.grabPiece(piece.rb, hit.point, piece.name) : o && this.sim.grabStart(o, hit.point)) {
             if (piece) {
-              const t = this.sim.fluid.clumps.tempOfBody(piece.rb);
-              if (t > 60) this.log(`hand: ${piece.name} is at ${Math.round(t)} C. In real life use tongs and gloves.`, 'warn');
+              const temp = this.sim.fluid.clumps.tempOfBody(piece.rb);
+              if (temp > 60) this.log(t('log_hot_hand', { name: piece.name, t: Math.round(temp) }), 'warn');
             }
             this.stage.orbit.enabled = false;
             const n = new THREE.Vector3();
@@ -2125,7 +2183,7 @@ export class App {
               }
               more = this.sim.grabAlso(items);
             }
-            this.hint(`Holding ${more ? `${more + 1} pieces` : 'it'} (grip ${Math.round(this.sim.grip * 100)} %): mouse moves ${more ? 'them' : 'it'}; W A S D / R F move the camera and ${more ? 'they come' : 'it comes'} along (Shift: faster), right-drag turns the camera, Q / E turn ${more ? 'them' : 'it'}, wheel or Up / Down arrows = grip, X pins it where you hold it, let go to drop`);
+            this.hint(t('hint_holding', { what: more ? t('hint_holding_many', { n: more + 1 }) : t('hint_holding_it'), pct: Math.round(this.sim.grip * 100), they: more ? t('hint_holding_them') : t('hint_holding_it'), them: more ? t('hint_holding_them') : t('hint_holding_it'), come: more ? t('hint_holding_come_many') : t('hint_holding_comes') }));
             this.grabLine.visible = true;
             const pos = this.grabLine.geometry.attributes.position as THREE.BufferAttribute;
             pos.setXYZ(1, hit.point.x, hit.point.y, hit.point.z);
@@ -2276,7 +2334,7 @@ export class App {
         ev.preventDefault();
         ev.stopImmediatePropagation();
         const g = this.sim.setGrip(this.sim.grip * Math.pow(1.25, -notch));
-        this.hint(`Grip: ${Math.round(g * 100)} % (${Math.round(g * 60)} N)${g <= 0.05 ? ' (gentlest)' : ''}  ·  wheel up = firmer, down = gentler  ·  Q / E turn it  ·  let go to drop it`);
+        this.hint(t('hint_grip', { pct: Math.round(g * 100), n: Math.round(g * 60), gentle: g <= 0.05 ? t('hint_grip_gentle') : '' }));
       } else if (ev.shiftKey) {
         ev.preventDefault();
         ev.stopImmediatePropagation();
@@ -2284,7 +2342,7 @@ export class App {
         this.handHover(ev as unknown as PointerEvent);
       }
     }, { capture: true, passive: false });
-    window.addEventListener('keyup', (ev) => this.keysDown.delete(ev.key.toLowerCase()));
+    window.addEventListener('keyup', (ev) => { const k = ev.code.startsWith('Key') ? ev.code.slice(3).toLowerCase() : ev.key.toLowerCase(); this.keysDown.delete(k); });
     window.addEventListener('blur', () => this.keysDown.clear());
     c.addEventListener('contextmenu', (ev) => { if (this.mode !== 'build') ev.preventDefault(); });
     window.addEventListener('keyup', (ev) => {
@@ -2330,7 +2388,18 @@ export class App {
     window.addEventListener('keydown', (ev) => {
       const tag = (ev.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const k = ev.key.toLowerCase();
+      const k = ev.code.startsWith('Key') ? ev.code.slice(3).toLowerCase() : ev.key.toLowerCase();
+      // (WASD / стрелки двигают камеру, если ничего не держим и не в поле ввода; если выбрана деталь — WASD/QE/RF идут гизмо и детали)
+      if (!ev.ctrlKey && !ev.metaKey && !this.grabLine.visible) {
+        const camKeys = this.selected && this.mode === 'build'
+          ? ['shift', 'z', 'x', 't', 'g', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']
+          : ['w', 'a', 's', 'd', 'shift', 'q', 'e', 'r', 'f', 'z', 'x', 't', 'g', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+        if (camKeys.includes(k)) {
+          this.keysDown.add(k);
+          ev.preventDefault();
+          return;
+        }
+      }
       if (this.mode === 'run' && !ev.ctrlKey && this.pad.claims(ev.key)) return; // (a PS2 pad is being played)
       if ((ev.ctrlKey || ev.metaKey) && k === 'f' && this.catSearch && !document.querySelector('.modal')) {
         ev.preventDefault(); // Ctrl+F: search the parts list
@@ -2349,7 +2418,7 @@ export class App {
         // up = firmer, down = gentler, a quarter each press, as a wheel notch
         ev.preventDefault();
         const g = this.sim.setGrip(this.sim.grip * (k === 'arrowup' ? 1.25 : 1 / 1.25));
-        this.hint(`Grip: ${Math.round(g * 100)} % (${Math.round(g * 60)} N)${g <= 0.05 ? ' (gentlest)' : ''}  ·  Up / Down arrow (or the wheel) = firmer / gentler  ·  Q / E turn it  ·  let go to drop it`);
+        this.hint(t('hint_grip_arrows', { pct: Math.round(g * 100), n: Math.round(g * 60), gentle: g <= 0.05 ? t('hint_grip_gentle') : '' }));
         return;
       }
       if (this.sim && this.mode !== 'build' && k === 'x' && !ev.ctrlKey) {
@@ -2376,7 +2445,7 @@ export class App {
         else if (this.placing) this.cancelPlacing();
         else if (this.wireStart) { this.wireStart = null; this.rubber.visible = false; this.refreshAll(); }
         else if (this.wiring) this.toggleWiring(false);
-        else if (this.mode !== 'build' && this.runMarks.size) { this.clearMarks(); this.hint('Marks cleared'); }
+        else if (this.mode !== 'build' && this.runMarks.size) { this.clearMarks(); this.hint(t('hint_marks_cleared')); }
         else if (this.mode !== 'build') this.stop();
         else { this.selectedWire = null; this.select(null); }
       }
@@ -2421,9 +2490,9 @@ export class App {
       this.filePath = path;
       this.dirty = false;
       this.refreshAll();
-      this.log(`saved ${path}`);
+      this.log(t('log_saved', { path }));
     } catch (e) {
-      this.log(`couldn't save: ${(e as Error).message}`, 'bad');
+      this.log(t('log_save_failed', { e: (e as Error).message }), 'bad');
     }
   }
   async open() {
@@ -2433,11 +2502,11 @@ export class App {
       const raw = JSON.parse(f.text);
       await this.ensureLibraries(raw);
       const { project, problems } = validate(raw);
-      if (!project) return this.log(`couldn't open ${f.name}: ${problems.join('; ')}`, 'bad');
+      if (!project) return this.log(t('log_open_failed', { name: f.name, problems: problems.join('; ') }), 'bad');
       this.load(project, f.name);
       for (const p of problems) this.log(p, 'warn');
     } catch (e) {
-      this.log(`couldn't open: ${(e as Error).message}`, 'bad');
+      this.log(t('log_open_error', { e: (e as Error).message }), 'bad');
     }
   }
   /** A project with parts from libraries that aren't installed: offer to get them from the library list. */
@@ -2448,20 +2517,20 @@ export class App {
     const named = (raw.libraries ?? []).filter((l: any) => ids.includes(l?.id)).map((l: any) => `${l.name ?? l.id} ${l.version ?? ''}`.trim());
     if (!ids.length) return;
     const list = (named.length ? named : ids).join('\n');
-    if (!confirm(`This project uses parts from libraries you don't have:\n\n${list}\n\nGet them from the library list now? (Without them, those parts are left out.)`)) return;
+    if (!confirm(t('confirm_missing_parts', { list }))) return;
     try {
       const list = await fetchRegistry();
       for (const id of ids) {
         const e = list.find((x) => x.id === id);
         if (!e) {
-          this.log(`library ${id} isn't on the library list: ask whoever made the project for its .benchlib file`, 'warn');
+          this.log(t('log_library_not_on_list', { id }), 'warn');
           continue;
         }
         const r = await installFromRegistry(e);
         this.log(r.message, r.ok ? 'info' : 'warn');
       }
     } catch (e) {
-      this.log(`couldn't get the library list: ${(e as Error).message}`, 'warn');
+      this.log(t('log_cant_get_list', { e: (e as Error).message }), 'warn');
     }
   }
 
@@ -2479,7 +2548,7 @@ export class App {
     this.showGravity();
     this.dirty = false;
     this.stage.frame([this.stage.partsRoot]);
-    this.log(`opened ${project.name} (${project.parts.length} parts)` + (shelf ? `; ${shelf}` : ''));
+    this.log(t('log_opened', { name: project.name, n: project.parts.length, shelf: shelf ? `; ${shelf}` : '' }));
   }
   newBench() {
     this.stop();
@@ -2492,7 +2561,7 @@ export class App {
     this.changed();
     this.showRoom();
     this.showGravity();
-    this.log('new, empty bench (Ctrl+Z brings the old one back)');
+    this.log(t('log_new_bench'));
   }
 
   // ------------------------------------------------------------------------------------ UI
@@ -2514,51 +2583,87 @@ export class App {
   private keysDown = new Set<string>();
   /** the glue check while running (glue.ts) */
   glueCheck: GlueCheck | null = null;
+  /** A dropdown menu in the toolbar: a button with a hidden panel of `items` inside. */
+  private tbMenu(label: string, title: string, items: HTMLElement[]): HTMLDivElement {
+    const wrap = el('div', { className: 'tb-menu' });
+    const btn = el('button', { textContent: label, title }) as HTMLButtonElement;
+    const pop = el('div', { className: 'tb-pop', hidden: true }, ...items) as HTMLDivElement;
+    const closeAll = () => {
+      for (const other of document.querySelectorAll<HTMLElement>('.tb-pop')) other.hidden = true;
+    };
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const wasOpen = !pop.hidden;
+      closeAll();
+      pop.hidden = wasOpen;
+      if (!pop.hidden) {
+        const r = btn.getBoundingClientRect();
+        pop.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8))}px`;
+        pop.style.top = `${r.bottom + 6}px`;
+      }
+    };
+    pop.onclick = (e) => e.stopPropagation();
+    document.addEventListener('click', () => (pop.hidden = true));
+    wrap.append(btn, pop);
+    return wrap;
+  }
   private buildToolbar() {
     const b = (key: string, label: string, title: string, fn: () => void, cls = '') => {
       const x = el('button', { textContent: label, title, className: cls, onclick: fn });
       this.toolbarButtons[key] = x;
       return x;
     };
-    const gravity = el('select', { title: 'Gravity: real Earth gravity, or less (things fall slower and float more)' }) as HTMLSelectElement;
-    const GRAVS: [number, string][] = [[1, 'Gravity: Earth'], [0.38, 'Gravity: Mars'], [0.165, 'Gravity: Moon'], [0.05, 'Gravity: floaty']];
+    const langSelect = el('select', { title: t('lang_title') }) as HTMLSelectElement;
+    langSelect.append(
+      el('option', { value: 'en', textContent: 'English' }),
+      el('option', { value: 'ru', textContent: 'Русский' }),
+    );
+    langSelect.value = getLang();
+    langSelect.onchange = () => {
+      setLang(langSelect.value as Lang);
+      location.reload();
+    };
+    const gravity = el('select', { title: t('gravity_title') }) as HTMLSelectElement;
+    const GRAVS: [number, string][] = [[1, t('gravity_earth')], [0.38, t('gravity_mars')], [0.165, t('gravity_moon')], [0.05, t('gravity_floaty')]];
     for (const [g, label] of GRAVS) gravity.append(el('option', { value: String(g), textContent: label }));
     gravity.onchange = () => {
       const g = Number(gravity.value);
       this.project.gravity = g === 1 ? undefined : g;
       this.dirty = true;
       this.sim?.setGravity(g);
-      this.log(`${gravity.selectedOptions[0].textContent}${g === 1 ? ' (real)' : ` (${Math.round(g * 100)} % of Earth's)`}`);
+      const lbl = gravity.selectedOptions[0].textContent;
+      this.log(g === 1 ? t('log_gravity', { g: lbl }) : t('log_gravity', { g: `${lbl} (${Math.round(g * 100)} % of Earth's)` }));
     };
     gravity.style.cssText = 'background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px';
     this.showGravity = () => { gravity.value = String(this.project.gravity ?? 1); if (!gravity.value) gravity.value = '1'; };
-    const glue = el('select', { title: 'How strong the glue is: glued parts come apart when they are pulled, bent or twisted harder than it holds (a crash, a strong servo, the hand)' }) as HTMLSelectElement;
-    for (const [id, g] of Object.entries(GLUES)) glue.append(el('option', { value: id, textContent: `Glue: ${g.name}`, title: g.note }));
+    const glue = el('select', { title: t('glue_title') }) as HTMLSelectElement;
+    for (const [id, g] of Object.entries(GLUES)) glue.append(el('option', { value: id, textContent: t('glue_label', { name: g.name }), title: g.note }));
     glue.onchange = () => {
       this.project.glue = glue.value === DEFAULT_GLUE ? undefined : glue.value;
       this.dirty = true;
       this.glueCheck?.setGlue(glue.value);
       const g = GLUES[glue.value];
-      this.log(`Glue: ${g.name}${isFinite(g.mpa) ? ` (${g.mpa} MPa: ${g.note})` : ` (${g.note})`}`);
+      this.log(t('log_glue', { g: g.name + (isFinite(g.mpa) ? ` (${g.mpa} MPa: ${g.note})` : ` (${g.note})`) }));
     };
     glue.style.cssText = gravity.style.cssText;
     const showGlue = () => { glue.value = this.project.glue ?? DEFAULT_GLUE; };
     const prevShow = this.showGravity;
     this.showGravity = () => { prevShow(); showGlue(); };
-    const speed = el('select', { title: 'Simulation speed' }) as HTMLSelectElement;
+    const speed = el('select', { title: t('speed_title') }) as HTMLSelectElement;
     for (const s of [0.1, 0.25, 0.5, 1, 2]) speed.append(el('option', { value: String(s), textContent: `${s}x`, selected: s === 1 }));
     speed.onchange = () => (this.speed = Number(speed.value));
     speed.style.cssText = 'background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px';
-    const examples = el('select', { title: 'Open an example project' }) as HTMLSelectElement;
+    const examples = el('select', { title: t('open_example_project') }) as HTMLSelectElement;
     examples.style.cssText = speed.style.cssText;
-    examples.append(el('option', { value: '', textContent: 'Examples...' }));
+    examples.append(el('option', { value: '', textContent: t('examples_placeholder') }));
     // library parts' sounds (buzzers...): on or off, remembered
-    const roomBtn = el('button', { title: 'How bright the room is: light sensors see it (lit LEDs and screens still glow in the dark)' }) as HTMLButtonElement;
-    const ROOMS: [number, string][] = [[1, 'Room: lit'], [0.35, 'Room: dim'], [0, 'Room: dark']];
+    const roomBtn = el('button', { title: t('light_title') }) as HTMLButtonElement;
+    const ROOMS: [number, string][] = [[1, t('light_lit')], [0.35, t('light_dim')], [0, t('light_dark')]];
     this.showRoom = () => {
       const r = this.project.room ?? 1;
       this.stage.setRoomLight(r);
-      roomBtn.textContent = (ROOMS.find(([v]) => Math.abs(v - r) < 0.01) ?? [r, `Room: ${Math.round(r * 100)}%`])[1];
+      const found = ROOMS.find(([v]) => Math.abs(v - r) < 0.01);
+      roomBtn.textContent = found ? found[1] : t('light_label', { pct: Math.round(r * 100) });
     };
     roomBtn.onclick = () => {
       const i = ROOMS.findIndex(([v]) => Math.abs(v - (this.project.room ?? 1)) < 0.01);
@@ -2566,12 +2671,12 @@ export class App {
       this.project.room = next === 1 ? undefined : next;
       this.dirty = true;
       this.showRoom();
-      this.log(`room light: ${ROOMS[(i + 1) % ROOMS.length][1].slice(6)}`);
+      this.log(t('log_light', { pct: Math.round(next * 100) }));
     };
     queueMicrotask(() => this.showRoom());
-    const soundBtn = el('button', { title: 'Sounds from parts (buzzers, speakers): on / off' }) as HTMLButtonElement;
+    const soundBtn = el('button', { title: t('sound_title') }) as HTMLButtonElement;
     const showSound = () => {
-      soundBtn.textContent = benchAudio.muted ? 'Sound: off' : 'Sound: on';
+      soundBtn.textContent = benchAudio.muted ? t('sound_off') : t('sound_on');
       soundBtn.classList.toggle('active', !benchAudio.muted);
     };
     soundBtn.onclick = () => { benchAudio.unlock(); benchAudio.setMuted(!benchAudio.muted); };
@@ -2593,7 +2698,7 @@ export class App {
     };
     // water: pour from the hand, how fast, the drops' size, take it all away
     const waterWrap = el('div', { className: 'tb-menu' });
-    const waterBtn = el('button', { title: 'Water: pour it from the hand while running (P), and how it is worked out' }) as HTMLButtonElement;
+    const waterBtn = el('button', { title: t('water_note') }) as HTMLButtonElement;
     const pourBox = el('input', { type: 'checkbox' }) as HTMLInputElement;
     const rateSel = el('select', { className: 'tb-select' }) as HTMLSelectElement;
     for (const r of [10, 30, 60, 150, 400]) rateSel.append(el('option', { value: String(r), textContent: `${r} mL a second` }));
@@ -2616,24 +2721,24 @@ export class App {
     const heatViewBox = el('input', { type: 'checkbox' }) as HTMLInputElement;
     const heatNote = el('div', { className: 'tb-note', style: 'white-space:pre-line' });
     const waterNote = el('div', { className: 'tb-note', style: 'white-space:pre-line' });
-    const clearBtn = el('button', { textContent: 'Take all the water away', onclick: () => { this.sim?.fluid.clear(); this.showWater?.(); } }) as HTMLButtonElement;
+    const clearBtn = el('button', { textContent: t('water_clear'), onclick: () => { this.sim?.fluid.clear(); this.showWater?.(); } }) as HTMLButtonElement;
     const waterPop = el('div', { className: 'tb-pop', hidden: true },
-      el('label', { className: 'tb-row' }, pourBox, el('span', { textContent: 'Pour from the hand (P)' })),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'It pours' }), rateSel),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'What' }), matSel),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'At (C)' }), tempIn),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'Comes out' }), formSel),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'Heat flows' }), heatSel),
-      el('label', { className: 'tb-row' }, heatViewBox, el('span', { textContent: 'Heat view: colour by temperature' })),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'Drop size' }), sizeSelW),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'At most' }), capSel),
+      el('label', { className: 'tb-row' }, pourBox, el('span', { textContent: t('water_pour_hand') })),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_pours') }), rateSel),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_what') }), matSel),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_at_c') }), tempIn),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_comes_out') }), formSel),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_heat_flows') }), heatSel),
+      el('label', { className: 'tb-row' }, heatViewBox, el('span', { textContent: t('water_heat_view') })),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_drop_size') }), sizeSelW),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('water_at_most') }), capSel),
       el('div', { className: 'tb-row' }, clearBtn),
       waterNote,
       heatNote,
-      el('div', { className: 'tb-note', textContent: 'Anything poured is drops: water, oil, honey, molten metal, sand. Hot things melt, boil and mix: copper and zinc melted together are brass; sand with soda ash and lime melts into glass. Poured into a mould, it freezes into a solid piece you can pick up. A furnace takes minutes to melt metal: set Heat flows faster to wait less. Water is drops that keep their spacing, flow and fall; parts push it and it pushes back (its weight in a cup, a jet\'s shove). Put water in before the run with the Water part (Structure). Smaller drops look finer but cost more: drop size and the most drops count from the next Run.' }));
+      el('div', { className: 'tb-note', textContent: t('water_note') }));
     this.showWater = () => {
       const f = this.sim?.fluid;
-      waterBtn.textContent = this.water.pour ? 'Water: pouring hand' : f && f.n ? `Water: ${Math.round(f.volume)} mL` : 'Water';
+      waterBtn.textContent = this.water.pour ? t('water_pouring') : f && f.n ? t('water_ml', { ml: Math.round(f.volume) }) : t('water_empty');
       waterBtn.classList.toggle('active', this.water.pour);
       pourBox.checked = this.water.pour;
       rateSel.value = String(this.water.rate);
@@ -2681,24 +2786,24 @@ export class App {
     queueMicrotask(() => this.showWater?.());
     // the grid: a button that opens a small panel (snap on/off and its step, parts' own grids)
     const gridWrap = el('div', { className: 'tb-menu' });
-    const gridBtn = el('button', { title: 'Snap to a grid while placing and moving parts (G turns it on or off)' }) as HTMLButtonElement;
+    const gridBtn = el('button', { title: t('grid_title') }) as HTMLButtonElement;
     const snapBox = el('input', { type: 'checkbox' }) as HTMLInputElement;
     const fitBox = el('input', { type: 'checkbox' }) as HTMLInputElement;
     const sizeSel = el('select', { className: 'tb-select' }) as HTMLSelectElement;
-    for (const [v, label] of [[0.1, '1 mm'], [0.25, '2.5 mm'], [0.254, '0.1 inch (headers)'], [0.5, '5 mm'], [1, '1 cm'], [2, '2 cm'], [5, '5 cm']] as [number, string][])
+    for (const [v, label] of [[0.1, t('grid_size_1mm')], [0.25, t('grid_size_25mm')], [0.254, t('grid_size_header')], [0.5, t('grid_size_5mm')], [1, t('grid_size_1cm')], [2, t('grid_size_2cm')], [5, t('grid_size_5cm')]] as [number, string][])
       sizeSel.append(el('option', { value: String(v), textContent: label }));
-    const pivotSel = el('select', { className: 'tb-select', title: 'Where the move and turn arrows sit on the selected part' },
-      el('option', { value: 'centre', textContent: 'its centre' }),
-      el('option', { value: 'mass', textContent: 'its centre of mass' }),
-      el('option', { value: 'base', textContent: 'its base (where it is glued)' })) as HTMLSelectElement;
+    const pivotSel = el('select', { className: 'tb-select', title: t('pivot_title') },
+      el('option', { value: 'centre', textContent: t('grid_pivot_centre') }),
+      el('option', { value: 'mass', textContent: t('grid_pivot_com') }),
+      el('option', { value: 'base', textContent: t('grid_pivot_base') })) as HTMLSelectElement;
     pivotSel.onchange = () => this.setPivotMode(pivotSel.value as App['pivotMode']);
     const pop = el('div', { className: 'tb-pop', hidden: true },
-      el('label', { className: 'tb-row' }, snapBox, el('span', { textContent: 'Snap to grid' }), sizeSel),
-      el('label', { className: 'tb-row' }, fitBox, el('span', { textContent: 'Parts get their own grid' })),
-      el('label', { className: 'tb-row' }, el('span', { textContent: 'Move and turn about' }), pivotSel),
-      el('div', { className: 'tb-note', textContent: "A part's own grid fits it: its sides are divided evenly, so odd sizes still have their edges and middle on the grid. Blue dots show it while you place or move something on the part. G turns snapping on and off." }));
+      el('label', { className: 'tb-row' }, snapBox, el('span', { textContent: t('grid_pop_snap') }), sizeSel),
+      el('label', { className: 'tb-row' }, fitBox, el('span', { textContent: t('grid_pop_own') })),
+      el('label', { className: 'tb-row' }, el('span', { textContent: t('grid_pop_move') }), pivotSel),
+      el('div', { className: 'tb-note', textContent: t('grid_note') }));
     this.showGridState = () => {
-      gridBtn.textContent = this.grid.snap ? `Grid: ${sizeSel.querySelector<HTMLOptionElement>(`option[value="${this.grid.size}"]`)?.textContent ?? `${this.grid.size} cm`}` : 'Grid: off';
+      gridBtn.textContent = this.grid.snap ? t('grid_label_on', { size: sizeSel.querySelector<HTMLOptionElement>(`option[value="${this.grid.size}"]`)?.textContent ?? `${this.grid.size} cm` }) : t('grid_label_off');
       gridBtn.classList.toggle('active', this.grid.snap);
       snapBox.checked = this.grid.snap;
       fitBox.checked = this.grid.fit;
@@ -2723,54 +2828,64 @@ export class App {
     gridWrap.append(gridBtn, pop);
     queueMicrotask(() => this.showGridState?.());
     // how big the buttons and text are: follows Windows' scaling and the screen, or chosen
-    const uiSel = el('select', { className: 'tb-select', title: 'How big the buttons and text are. Auto follows your display settings and screen size.' }) as HTMLSelectElement;
+    const uiSel = el('select', { className: 'tb-select', title: t('uiscale_title') }) as HTMLSelectElement;
     const showUi = () => {
-      uiSel.replaceChildren(el('option', { value: 'auto', textContent: `UI: auto (${Math.round(autoUiScale() * 100)} %)` }),
-        ...[0.75, 0.85, 1, 1.15, 1.25, 1.5, 1.75, 2].map((f) => el('option', { value: String(f), textContent: `UI: ${Math.round(f * 100)} %` })));
+      uiSel.replaceChildren(el('option', { value: 'auto', textContent: t('uiscale_auto', { pct: Math.round(autoUiScale() * 100) }) }),
+        ...[0.75, 0.85, 1, 1.15, 1.25, 1.5, 1.75, 2].map((f) => el('option', { value: String(f), textContent: t('uiscale_custom', { pct: Math.round(f * 100) }) })));
       uiSel.value = uiScaleSetting();
     };
     uiSel.onchange = async () => { await setUiScale(uiSel.value); showUi(); };
     showUi();
     applyUiScale().then(showUi);
     watchUiScale(showUi);
+
     this.dom.toolbar.append(
       el('div', { className: 'brand', innerHTML: 'Bench <span>Workshop</span>' }),
-      b('new', 'New', 'New, empty bench', () => this.newBench()),
-      b('open', 'Open', 'Open a project (Ctrl+O)', () => this.open()),
-      b('save', 'Save', 'Save the project (Ctrl+S)', () => this.save()),
-      examples,
-      b('libraries', 'Libraries', 'Add-on parts (displays, sensors, boards...): browse, install, make your own', () => this.libraries.open()),
+      b('new', t('btn_new'), t('btn_new_title'), () => this.newBench()),
+      b('open', t('btn_open'), t('btn_open_title'), () => this.open()),
+      b('save', t('btn_save'), t('btn_save_title'), () => this.save()),
       el('div', { className: 'sep' }),
-      b('undo', 'Undo', 'Ctrl+Z', () => this.undoStep(true)),
-      b('redo', 'Redo', 'Ctrl+Y', () => this.undoStep(false)),
+      b('undo', t('btn_undo'), t('btn_undo_title'), () => this.undoStep(true)),
+      b('redo', t('btn_redo'), t('btn_redo_title'), () => this.undoStep(false)),
       el('div', { className: 'sep' }),
-      b('wire', 'Wire', 'Wire tool (C): click a pin, then another pin', () => this.toggleWiring()),
-      b('program', 'Program', 'Edit the selected board\'s program, and see its serial monitor', () => this.openProgram()),
-      b('ruler', 'Ruler', 'Measure the distance between two points (M)', () => this.ins.setMode('ruler')),
-      b('balance', 'Balance', 'Weight and balance: each build\'s weight, its centre of mass, what it stands on and how far it can lean before it tips over (live while running)', () => { const on = this.balance.toggle(); this.toolbarButtons.balance?.classList.toggle('active', on); }),
-      b('meter', 'Meter', 'A multimeter: click a pin for its volts, a second pin for the volts between them; live while running (V)', () => this.ins.setMode('meter')),
-      b('api', 'API', 'Control API: let your own programs (Python, scripts) drive the bench at http://127.0.0.1:7420/ (this PC only)', () => void this.toggleApi()),
-      b('sheets', 'Parts list', 'What to buy (with rough prices) and a wiring sheet, to build it for real', () => openSheets({ project: () => this.project, views: () => this.views, typeOf: (id) => PART_BY_ID.get(id), stage: this.stage, log: (m, l) => this.log(m, l) })),
-      b('check', 'Check', 'Check the wiring for mistakes (shorts, reversed or too-high supplies, missing power...) without running', () => this.checker.open()),
-      el('div', { className: 'sep' }),
-      b('run', 'Run', 'Start the physics (Space)', () => this.run(), 'primary'),
-      b('pause', 'Pause', 'Pause / carry on (Space)', () => this.pause()),
-      b('stop', 'Stop', 'Back to building; everything returns to where you built it (Esc)', () => this.stop(), 'danger'),
+      b('run', t('btn_run'), t('btn_run_title'), () => this.run(), 'primary'),
+      b('pause', t('btn_pause'), t('btn_pause_title'), () => this.pause()),
+      b('stop', t('btn_stop'), t('btn_stop_title'), () => this.stop(), 'danger'),
       speed,
-      gravity,
-      glue,
-      waterWrap,
-      soundBtn,
-      roomBtn,
-      b('pingraph', 'Pin graph', 'Graph pins\' voltages over time while running (a logic analyzer)', () => this.pinGraph.toggle()),
-      b('loads', 'Loads', 'While running: how hard each glue joint, servo, motor, driver, battery and propeller works, of what it can take (find what is too weak before buying it)', () => this.loads.toggle()),
       el('div', { className: 'sep' }),
-      gridWrap,
+      this.tbMenu(t('tb_build'), t('tb_build_title'), [
+        el('label', { className: 'tb-row' }, examples),
+        b('wire', t('btn_wire'), t('btn_wire_title'), () => this.toggleWiring()),
+        b('program', t('btn_program'), t('btn_program_title'), () => this.openProgram()),
+        b('libraries', t('btn_libraries'), t('btn_libraries_title'), () => this.libraries.open()),
+      ]),
+      this.tbMenu(t('tb_analysis'), t('tb_analysis_title'), [
+        b('ruler', t('btn_ruler'), t('btn_ruler_title'), () => this.ins.setMode('ruler')),
+        b('meter', t('btn_meter'), t('btn_meter_title'), () => this.ins.setMode('meter')),
+        b('balance', t('btn_balance'), t('btn_balance_title'), () => { const on = this.balance.toggle(); this.toolbarButtons.balance?.classList.toggle('active', on); }),
+        b('loads', t('btn_loads'), t('btn_loads_title'), () => this.loads.toggle()),
+        b('pingraph', t('btn_pingraph'), t('btn_pingraph_title'), () => this.pinGraph.toggle()),
+        b('check', t('btn_check'), t('btn_check_title'), () => this.checker.open()),
+        b('api', t('btn_api'), t('btn_api_title'), () => void this.toggleApi()),
+      ]),
+      this.tbMenu(t('tb_env'), t('tb_env_title'), [
+        el('label', { className: 'tb-row' }, el('span', { textContent: t('tb_gravity') }), gravity),
+        el('label', { className: 'tb-row' }, el('span', { textContent: t('tb_glue') }), glue),
+        waterWrap,
+        soundBtn,
+        roomBtn,
+        gridWrap,
+      ]),
       el('div', { className: 'spacer' }),
       uiSel,
-      b('learn', 'Learn', 'Lessons: wiring and programming, step by step, with what changes on a real bench', () => this.tutorial.open(), 'primary'),
-      b('help', 'Help', 'How to use the bench', () => this.showHelp()),
+      this.tbMenu(t('btn_help'), t('tb_help_title'), [
+        b('help', t('btn_help'), t('btn_help_title'), () => this.showHelp()),
+        b('learn', t('btn_learn'), t('btn_learn_title'), () => this.tutorial.open(), 'primary'),
+        b('sheets', t('btn_sheets'), t('btn_sheets_title'), () => openSheets({ project: () => this.project, views: () => this.views, typeOf: (id) => PART_BY_ID.get(id), stage: this.stage, log: (m, l) => this.log(m, l) })),
+        el('label', { className: 'tb-row' }, el('span', { textContent: t('lang_title') }), langSelect),
+      ]),
     );
+
   }
   /** the parts list's search box (kept across rebuilds, so installing a library keeps what you typed) */
   private catSearch: HTMLInputElement | null = null;
@@ -2796,7 +2911,7 @@ export class App {
   }
   private buildCatalog() {
     if (!this.catSearch) {
-      const s = el('input', { type: 'search', className: 'cat-search', placeholder: 'Search parts  (Ctrl+F)', title: 'Type part of a name or what it does: servo, oled, distance, i2c... Esc clears' }) as HTMLInputElement;
+      const s = el('input', { type: 'search', className: 'cat-search', placeholder: t('catalog_placeholder'), title: t('catalog_search_title') }) as HTMLInputElement;
       s.oninput = () => this.filterCatalog();
       s.onkeydown = (e) => {
         if (e.key === 'Escape') { s.value = ''; this.filterCatalog(); s.blur(); }
@@ -2841,15 +2956,13 @@ export class App {
 
   refreshAll() {
     const m = this.mode;
-    const pill = this.statusEls.mode;
-    pill.textContent = m === 'build' ? 'BUILD' : m === 'run' ? 'RUNNING' : 'PAUSED';
-    pill.className = `mode-pill mode-${m === 'paused' ? 'pause' : m}`;
+    this.setModeLabel(m);
     this.toolbarButtons.run.disabled = m === 'run';
     this.toolbarButtons.pause.disabled = m === 'build';
     this.toolbarButtons.stop.disabled = m === 'build';
     this.toolbarButtons.undo.disabled = m !== 'build' || !this.undo.length;
     this.toolbarButtons.redo.disabled = m !== 'build' || !this.redo.length;
-    this.toolbarButtons.pause.textContent = m === 'paused' ? 'Carry on' : 'Pause';
+    this.toolbarButtons.pause.textContent = m === 'paused' ? t('btn_carry_on') : t('btn_pause_short');
     benchAudio.setPaused(m !== 'run');
     this.toolbarButtons.wire.classList.toggle('active', this.wiring);
     this.toolbarButtons.ruler?.classList.toggle('active', this._ins?.mode === 'ruler');
@@ -2857,15 +2970,15 @@ export class App {
     this.toolbarButtons.meter?.classList.toggle('active', this._ins?.mode === 'meter');
     this.toolbarButtons.program.disabled = !this.programmableSelected();
     for (const item of this.dom.catalog.querySelectorAll<HTMLElement>('.cat-item')) item.classList.toggle('placing', !!item.dataset.type && this.placing?.type.id === item.dataset.type);
-    this.statusEls.parts.textContent = `${this.project.parts.length} parts`;
+    this.statusEls.parts.textContent = t('status_parts', { n: this.project.parts.length });
     document.title = `Bench Workshop - ${this.project.name}${this.dirty ? ' *' : ''}`;
-    if (this.placing) this.hint(`Click on the bench or a part to put ${this.placing.type.name} there  ·  R turn  ·  Shift-click keeps placing  ·  Esc stop`);
-    else if (this.gluing) this.hint(`Click the part to glue ${this.nameOf(this.gluing)} to  ·  click empty space to cancel`);
-    else if (this.belting) this.hint(`Click the pulley the belt from ${this.nameOf(this.belting)} goes to  ·  click empty space to cancel`);
-    else if (this.banding) this.hint(this.banding.from ? `Click where the rubber band from ${this.nameOf(this.banding.from.uid)} stretches to  ·  click empty space to cancel` : 'Click where the rubber band starts (on any part)  ·  click empty space to cancel');
-    else if (this.wiring) this.hint(this.wireStart ? `From ${this.pinLabel(this.wireStart)}: click the pin to wire it to  ·  Esc cancel` : 'Wire tool: click a pin, then another pin  ·  C or Esc to leave');
-    else if (m !== 'build') this.hint('Drag a part to push it  ·  click a button to press it  ·  the panel on the right shows what each part is doing  ·  Esc back to building');
-    else if (!this.project.parts.length) this.hint('Pick a part on the left, then click on the bench to place it  ·  or open one of the Examples');
+    if (this.placing) this.hint(t('hint_place', { name: this.placing.type.name, onto: t('hint_onto_bench'), holes: '' }));
+    else if (this.gluing) this.hint(t('hint_glue_to', { name: this.nameOf(this.gluing) }));
+    else if (this.belting) this.hint(t('hint_belt_to', { name: this.nameOf(this.belting) }));
+    else if (this.banding) this.hint(this.banding.from ? t('hint_band_to', { name: this.nameOf(this.banding.from.uid) }) : t('hint_band_start'));
+    else if (this.wiring) this.hint(this.wireStart ? t('hint_wire_from', { pin: this.pinLabel(this.wireStart) }) : t('hint_wire_tool'));
+    else if (m !== 'build') this.hint(t('hint_run_mode'));
+    else if (!this.project.parts.length) this.hint(t('hint_empty'));
     else this.hint('');
     this.refreshInspector();
   }
@@ -2875,7 +2988,7 @@ export class App {
     this.showWater?.();
     // (the physics can't keep up with the speed asked for: say how fast it really runs)
     const behind = this.sim && this.mode === 'run' && this.realRate < this.speed * 0.9;
-    if (this.sim) this.statusEls.time.textContent = `t = ${this.sim.time.toFixed(2)} s  ·  ${Math.round(this.fps)} fps${behind ? `  ·  slow motion: ${this.realRate.toFixed(2)}x (this PC can't run it any faster)` : ''}`;
+    if (this.sim) this.statusEls.time.textContent = `t = ${this.sim.time.toFixed(2)} ${t('unit_s')}  ·  ${Math.round(this.fps)} fps${behind ? t('status_slowmo', { rate: this.realRate.toFixed(2) }) : ''}`;
     else this.statusEls.time.textContent = `${Math.round(this.fps)} fps`;
   }
 
@@ -2884,7 +2997,7 @@ export class App {
     return !!inst && !!PART_BY_ID.get(inst.type)?.programmable;
   }
   openProgram(uid = this.selected) {
-    if (!uid || !PART_BY_ID.get(this.instOf(uid)?.type ?? '')?.programmable) return this.log('select a board that can be programmed first', 'warn');
+    if (!uid || !PART_BY_ID.get(this.instOf(uid)?.type ?? '')?.programmable) return this.log(t('log_select_board'), 'warn');
     this.dock.open(uid);
   }
 
@@ -2911,15 +3024,15 @@ export class App {
     const w = this.wiresNow().find((x) => x.id === id);
     if (!w) return;
     const end = (e: 'a' | 'b') => (w.loose?.[e] ? `(loose, was on ${this.pinLabel(w[e])})` : this.pinLabel(w[e]));
-    box.append(el('div', { className: 'insp-title', textContent: 'Wire' }),
+    box.append(el('div', { className: 'insp-title', textContent: t('insp_wire') }),
       el('div', { className: 'insp-sub', textContent: `${end('a')}  →  ${end('b')}` }),
-      el('div', { className: 'insp-sub', textContent: plugged(w) ? 'Drag a plug to pull it off its pin and push it onto another.' : 'Not connected: drag the loose plug onto a pin to push it on.' }));
+      el('div', { className: 'insp-sub', textContent: plugged(w) ? t('insp_wire_drag') : t('insp_wire_not_connected') }));
     if (this.mode === 'build') {
       const n = w.bends?.length ?? 0;
-      box.append(el('div', { className: 'insp-sub', textContent: n ? `${n} bend point${n > 1 ? 's' : ''}: drag to route it, double-click one to take it out` : 'Double-click the wire to add a bend point (to route it round things).' }));
+      box.append(el('div', { className: 'insp-sub', textContent: n ? t('insp_wire_bends', { n, s: n > 1 ? 's' : '' }) : t('insp_wire_no_bends') }));
       const row = el('div', { className: 'row' });
-      if (n) row.append(el('button', { textContent: 'Straighten', title: 'take out every bend point', onclick: () => { this.snapshot(); delete w.bends; this.changed(false); this.log('wire straightened: no bend points'); } }));
-      if (w.loose) row.append(el('button', { textContent: 'Plug back in', title: 'push the loose plug back onto the pin it was on', onclick: () => {
+      if (n) row.append(el('button', { textContent: t('insp_wire_straighten'), title: t('insp_wire_straighten_title'), onclick: () => { this.snapshot(); delete w.bends; this.changed(false); this.log(t('log_wire_straightened')); } }));
+      if (w.loose) row.append(el('button', { textContent: t('insp_wire_plug_in'), title: t('insp_wire_plug_in_title'), onclick: () => {
         this.snapshot();
         for (const e of ['a', 'b'] as const) if (w.loose?.[e]) this.plugIn(w, e, w[e]);
         this.changed(false);
@@ -2927,7 +3040,7 @@ export class App {
       if (row.childElementCount) box.append(row);
     }
     const color = el('input', { type: 'color', value: w.color, onchange: (e: Event) => { this.snapshot(); w.color = (e.target as HTMLInputElement).value; this.changed(false); } });
-    box.append(el('div', { className: 'field' }, el('label', { textContent: 'Colour' }), color));
+    box.append(el('div', { className: 'field' }, el('label', { textContent: t('insp_wire_colour') }), color));
     const pa = pinWorld(this.views, w.a), pb = pinWorld(this.views, w.b);
     const minLen = pa && pb ? Math.ceil(pa.distanceTo(pb) * 2) / 2 : 0.5;
     const building = this.mode === 'build';
@@ -2943,9 +3056,9 @@ export class App {
       this.log(v ? `${group().length > 1 ? `the ribbon's ${group().length} wires are` : 'the wire is'} a ready-made ${v} cm jumper now${short ? `: ${short.toFixed(1)} cm too short to reach (it shows red)` : ''}` : 'the wire is cut to length now: it follows its parts when they move', short ? 'warn' : undefined);
       this.changed(false);
     } },
-      el('option', { value: '0', textContent: 'Cut to length', selected: !w.jumper }),
-      ...JUMPER_LENGTHS.map((l) => el('option', { value: String(l), textContent: `Ready-made ${l} cm jumper`, selected: w.jumper === l })));
-    box.append(el('div', { className: 'field' }, el('label', { textContent: 'Wire' }), kind));
+      el('option', { value: '0', textContent: t('insp_wire_cut'), selected: !w.jumper }),
+      ...JUMPER_LENGTHS.map((l) => el('option', { value: String(l), textContent: t('insp_wire_jumper', { l }), selected: w.jumper === l })));
+    box.append(el('div', { className: 'field' }, el('label', { textContent: t('insp_wire_kind') }), kind));
     const len = el('input', {
       type: 'number', min: String(minLen), step: '0.5', value: String(w.length ?? minLen), disabled: !building || !!w.jumper,
       onchange: (e: Event) => {
@@ -2957,14 +3070,14 @@ export class App {
         this.changed(false);
       },
     });
-    box.append(el('div', { className: 'field' }, el('label', { textContent: 'Length (cm)' }), len));
+    box.append(el('div', { className: 'field' }, el('label', { textContent: t('insp_wire_length') }), len));
     const short = jumperShort(this.views, w);
-    if (short) box.append(el('div', { className: 'note warn', textContent: `Too short: this ${w.jumper} cm jumper needs ${short.toFixed(1)} cm more to reach. Pick a longer one, or move the parts closer.` }));
+    if (short) box.append(el('div', { className: 'note warn', textContent: t('insp_wire_too_short', { len: w.jumper ?? 0, need: short.toFixed(1) }) }));
     // ribbon cables: wires side by side, joined along their length
     const mates = w.ribbon ? group() : this.ribbonMates(w);
     if (w.ribbon) {
-      box.append(el('div', { className: 'insp-sub', textContent: `In a ribbon of ${mates.length} wires: they lie side by side, and peel apart near the plugs.` }));
-      if (building) box.append(el('div', { className: 'row' }, el('button', { textContent: 'Split the ribbon', title: 'separate wires again', onclick: () => {
+      box.append(el('div', { className: 'insp-sub', textContent: t('insp_wire_ribbon', { n: mates.length }) }));
+      if (building) box.append(el('div', { className: 'row' }, el('button', { textContent: t('insp_wire_ribbon_split'), title: t('insp_wire_ribbon_split_title'), onclick: () => {
         this.snapshot();
         for (const x of mates) delete x.ribbon;
         this.changed(false);
@@ -2972,7 +3085,7 @@ export class App {
         console.info(`[wire] ribbon ${w.ribbon} split into ${mates.length} wires`);
       } })));
     } else if (building && mates.length > 1)
-      box.append(el('div', { className: 'row' }, el('button', { textContent: `Make a ribbon (${mates.length} wires)`, title: 'join this wire with the wires beside it (from pins next to its pins, to pins next to its other pins) into one ribbon cable', onclick: () => {
+      box.append(el('div', { className: 'row' }, el('button', { textContent: t('insp_wire_ribbon_make', { n: mates.length }), title: t('insp_wire_ribbon_make_title'), onclick: () => {
         this.snapshot();
         const id = newUid();
         const L = Math.max(...mates.map((x) => x.length ?? 10));
@@ -2986,7 +3099,7 @@ export class App {
         this.log(`made a ribbon of ${mates.length} wires, ${J ?? L} cm`);
         console.info(`[wire] ribbon ${id}: ${mates.length} wires joined, all ${J ?? L} cm`);
       } })));
-    box.append(el('div', { className: 'row' }, el('button', { textContent: 'Delete wire', className: 'danger', disabled: this.mode !== 'build', onclick: () => this.deleteWire(id) })));
+    box.append(el('div', { className: 'row' }, el('button', { textContent: t('insp_wire_delete'), className: 'danger', disabled: this.mode !== 'build', onclick: () => this.deleteWire(id) })));
   }
 
   /** Several parts selected: what can be done to them all (the main one's own settings follow). */
@@ -2994,8 +3107,8 @@ export class App {
     const insts = all.map((u) => this.instOf(u)).filter((p): p is PartInst => !!p);
     const pinned = insts.filter((p) => p.pinned).length;
     const g = el('div', { className: 'box' },
-      el('div', { className: 'insp-title', textContent: `${insts.length} parts selected` }),
-      el('div', { className: 'note', textContent: `${insts.map((p) => p.name).join(', ')}. The arrows move and turn them all, R turns them a quarter, Ctrl+D copies them, Del removes them. Ctrl+click adds or takes one out; Ctrl+drag a box to add more. Below: ${main.name}'s own settings.` }));
+      el('div', { className: 'insp-title', textContent: t('insp_group_title', { n: insts.length }) }),
+      el('div', { className: 'note', textContent: t('insp_group_note', { list: insts.map((p) => p.name).join(', '), main: main.name }) }));
     const setPinned = (on: boolean) => {
       this.snapshot();
       for (const p of insts) if (!p.parent) p.pinned = on || undefined;
@@ -3023,12 +3136,12 @@ export class App {
     };
     g.append(
       el('div', { className: 'row' },
-        el('button', { textContent: 'Copy them (Ctrl+D)', onclick: () => this.duplicateSelected() }),
-        el('button', { textContent: 'Remove them', className: 'danger', onclick: () => this.deleteSelected() })),
+        el('button', { textContent: t('insp_group_copy'), onclick: () => this.duplicateSelected() }),
+        el('button', { textContent: t('insp_group_remove'), className: 'danger', onclick: () => this.deleteSelected() })),
       el('div', { className: 'row' },
-        el('button', { textContent: pinned === insts.length ? 'Unpin them' : 'Pin them', title: 'Fix them all to the bench (or let them go)', onclick: () => setPinned(pinned !== insts.length) }),
-        el('button', { textContent: `Glue them onto ${main.name}`, title: 'Glue every other selected part onto this one, where it is now: then they move as one', onclick: glueAll })),
-      el('div', { className: 'row' }, el('button', { textContent: `Just ${main.name}`, title: 'Select only this one', onclick: () => this.select(main.uid) })),
+        el('button', { textContent: pinned === insts.length ? t('insp_group_unpin') : t('insp_group_pin'), title: t('insp_group_pin_title'), onclick: () => setPinned(pinned !== insts.length) }),
+        el('button', { textContent: t('insp_group_glue', { name: main.name }), title: t('insp_group_glue_title'), onclick: glueAll })),
+      el('div', { className: 'row' }, el('button', { textContent: t('insp_group_just', { name: main.name }), title: t('insp_group_just_title'), onclick: () => this.select(main.uid) })),
     );
     box.append(g);
   }
@@ -3043,10 +3156,10 @@ export class App {
     if (!inst) {
       box.append(
         el('div', { className: 'insp-title', textContent: this.project.name }),
-        el('div', { className: 'insp-sub', textContent: 'Nothing selected. Click a part to edit it.' }),
+        el('div', { className: 'insp-sub', textContent: t('insp_nothing') }),
       );
       const nameField = el('input', { type: 'text', value: this.project.name, onchange: (e: Event) => { this.snapshot(); this.project.name = (e.target as HTMLInputElement).value || 'Untitled'; this.changed(false); } });
-      box.append(el('div', { className: 'field' }, el('label', { textContent: 'Project name' }), nameField));
+      box.append(el('div', { className: 'field' }, el('label', { textContent: t('insp_project_name') }), nameField));
       // the bench's Wi-Fi (what WiFi.begin(name, password) must match)
       const wifi = this.project.wifi ?? DEFAULT_WIFI;
       const setWifi = (k: 'ssid' | 'pass') => (e: Event) => {
@@ -3055,23 +3168,18 @@ export class App {
         this.changed(false);
       };
       box.append(
-        el('div', { className: 'field' }, el('label', { textContent: 'Bench Wi-Fi name' }), el('input', { type: 'text', value: wifi.ssid, maxLength: 32, onchange: setWifi('ssid') })),
-        el('div', { className: 'field' }, el('label', { textContent: 'Bench Wi-Fi password' }), el('input', { type: 'text', value: wifi.pass, maxLength: 63, onchange: setWifi('pass') })),
-        el('div', { className: 'note', textContent: 'Boards with Wi-Fi (ESP32) join this network: WiFi.begin("name", "password") must match. Their web pages open from the run panel.' }),
+        el('div', { className: 'field' }, el('label', { textContent: t('insp_wifi_name') }), el('input', { type: 'text', value: wifi.ssid, maxLength: 32, onchange: setWifi('ssid') })),
+        el('div', { className: 'field' }, el('label', { textContent: t('insp_wifi_pass') }), el('input', { type: 'text', value: wifi.pass, maxLength: 63, onchange: setWifi('pass') })),
+        el('div', { className: 'note', textContent: t('insp_wifi_note') }),
       );
       // batteries: as fast as real life, or sped up to watch them run down
       const bt = this.project.batteryTime ?? 1;
       const btSel = el('select', { onchange: (e: Event) => { this.snapshot(); const x = Number((e.target as HTMLSelectElement).value); this.project.batteryTime = x > 1 ? x : undefined; this.changed(false); } }) as HTMLSelectElement;
-      for (const [x, label] of [[1, 'Real time'], [60, '60x: an hour a minute'], [600, '600x: 10 hours a minute'], [3600, '3600x: an hour a second']] as [number, string][])
+      for (const [x, label] of [[1, t('insp_bt_real')], [60, t('insp_bt_60')], [600, t('insp_bt_600')], [3600, t('insp_bt_3600')]] as [number, string][])
         btSel.append(el('option', { value: String(x), textContent: label, selected: x === bt }));
-      box.append(el('div', { className: 'field' }, el('label', { textContent: 'Battery time' }), btSel),
-        el('div', { className: 'note', textContent: 'Batteries drain as the parts use them and keep what they have left for the next run (set a battery\'s charge back to 100 for fresh ones). They also lose a little sitting on the shelf, by their kind: NiMH most. Speed the battery time up to watch one run down.' }));
-      box.append(el('div', { className: 'note', innerHTML:
-        'Parts glue to whatever you place them on. Moving a part moves everything glued to it.<br><br>' +
-        '<span class="kbd">W</span> move &nbsp;<span class="kbd">E</span> rotate &nbsp;<span class="kbd">R</span> turn 90° &nbsp;<span class="kbd">F</span> zoom to it<br>' +
-        '<span class="kbd">Del</span> remove &nbsp;<span class="kbd">Ctrl+D</span> duplicate &nbsp;<span class="kbd">Space</span> run<br>' +
-        '<span class="kbd">Ctrl+click</span> select several &nbsp;<span class="kbd">Ctrl+drag</span> a box round them<br>' +
-        'Running: <span class="kbd">Ctrl+click</span> pieces to mark them, then drag one to carry them all' }));
+      box.append(el('div', { className: 'field' }, el('label', { textContent: t('insp_bt_title') }), btSel),
+        el('div', { className: 'note', textContent: t('insp_bt_note') }));
+      box.append(el('div', { className: 'note', innerHTML: t('insp_help_html') }));
       return;
     }
     const all = this.selectedAll();
@@ -3079,7 +3187,7 @@ export class App {
     const type = PART_BY_ID.get(inst.type)!;
     box.append(el('div', { className: 'insp-title', textContent: inst.name }), el('div', { className: 'insp-sub', textContent: type.description }));
     const field = (label: string, input: HTMLElement) => box.append(el('div', { className: 'field' }, el('label', { textContent: label }), input));
-    field('Name', el('input', { type: 'text', value: inst.name, onchange: (e: Event) => { this.snapshot(); inst.name = (e.target as HTMLInputElement).value || type.name; this.changed(); } }));
+    field(t('insp_name'), el('input', { type: 'text', value: inst.name, onchange: (e: Event) => { this.snapshot(); inst.name = (e.target as HTMLInputElement).value || type.name; this.changed(); } }));
     for (const p of type.params) {
       const val = inst.params[p.key] ?? type.defaults[p.key];
       const set = (v: any) => { this.snapshot(); inst.params[p.key] = v; this.changed(); };
@@ -3095,39 +3203,39 @@ export class App {
       field(p.label + (p.unit ? ` (${p.unit})` : ''), input);
     }
     const mass = type.build({ ...type.defaults, ...inst.params }).bodies.reduce((s, b) => s + b.mass, 0);
-    box.append(el('div', { className: 'note', textContent: `Weight: ${mass < 1000 ? mass.toFixed(1) + ' g' : (mass / 1000).toFixed(2) + ' kg'}` }));
+    box.append(el('div', { className: 'note', textContent: t('insp_weight', { w: mass < 1000 ? mass.toFixed(1) + ' g' : (mass / 1000).toFixed(2) + ' kg' }) }));
 
     const glue = el('div', { className: 'box' });
-    if (inst.parent) glue.append(el('div', { innerHTML: `Glued to <b>${this.nameOf(inst.parent.uid)}</b> (${inst.parent.body})` }));
-    else glue.append(el('div', { textContent: 'Loose on the bench (not glued to anything).' }));
+    if (inst.parent) glue.append(el('div', { innerHTML: t('insp_glued_to', { name: this.nameOf(inst.parent.uid), body: inst.parent.body }) }));
+    else glue.append(el('div', { textContent: t('insp_loose') }));
     const pin = el('input', { type: 'checkbox', checked: !!inst.pinned, onchange: (e: Event) => { this.snapshot(); inst.pinned = (e.target as HTMLInputElement).checked; this.changed(false); } });
-    glue.append(el('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:6px' }, pin, 'Pinned to the bench (never moves)'));
+    glue.append(el('label', { style: 'display:flex;gap:6px;align-items:center;margin-top:6px' }, pin, t('insp_pinned')));
     glue.append(el('div', { className: 'row' },
-      el('button', { textContent: this.gluing ? 'Click a part...' : 'Glue to...', className: this.gluing ? 'active' : '', onclick: () => { this.gluing = this.gluing ? null : inst.uid; this.refreshAll(); } }),
-      el('button', { textContent: 'Unglue', disabled: !inst.parent, onclick: () => this.unglueSelected() })));
+      el('button', { textContent: this.gluing ? t('insp_glue_click') : t('insp_glue_to'), className: this.gluing ? 'active' : '', onclick: () => { this.gluing = this.gluing ? null : inst.uid; this.refreshAll(); } }),
+      el('button', { textContent: t('insp_unglue'), disabled: !inst.parent, onclick: () => this.unglueSelected() })));
     box.append(glue);
     if (this.beltWheel(inst.uid)) {
       const belts = (this.project.belts ?? []).filter((b) => b.a === inst.uid || b.b === inst.uid);
-      const bx = el('div', { className: 'box' }, el('div', { textContent: belts.length ? 'Belts:' : 'No belt yet.' }));
+      const bx = el('div', { className: 'box' }, el('div', { textContent: belts.length ? t('insp_belts') : t('insp_no_belt') }));
       for (const b of belts) {
         const other = b.a === inst.uid ? b.b : b.a;
-        bx.append(el('div', { className: 'row' }, el('span', { textContent: `to ${this.nameOf(other)}`, style: 'flex:1' }), el('button', { textContent: 'Remove', onclick: () => this.removeBelt(b.id) })));
+        bx.append(el('div', { className: 'row' }, el('span', { textContent: t('insp_to', { name: this.nameOf(other) }), style: 'flex:1' }), el('button', { textContent: t('insp_remove'), onclick: () => this.removeBelt(b.id) })));
       }
-      bx.append(el('div', { className: 'row' }, el('button', { textContent: this.belting ? 'Click a pulley...' : 'Belt to...', className: this.belting ? 'active' : '', title: 'Put a belt from this pulley round another one: they turn together', onclick: () => { this.belting = this.belting ? null : inst.uid; this.gluing = null; this.refreshAll(); } })));
+      bx.append(el('div', { className: 'row' }, el('button', { textContent: this.belting ? t('insp_belt_click') : t('insp_belt_to'), className: this.belting ? 'active' : '', title: t('insp_belt_to_title'), onclick: () => { this.belting = this.belting ? null : inst.uid; this.gluing = null; this.refreshAll(); } })));
       box.append(bx);
     }
     {
       // rubber bands on this part: each pulls its two ends together (elastic.ts)
       const bands = (this.project.bands ?? []).filter((b) => b.a.uid === inst.uid || b.b.uid === inst.uid);
       const bx = el('div', { className: 'box' });
-      if (bands.length) bx.append(el('div', { textContent: 'Rubber bands and strings:' }));
+      if (bands.length) bx.append(el('div', { textContent: t('insp_bands') }));
       for (const b of bands) {
         const other = b.a.uid === inst.uid ? b.b.uid : b.a.uid;
-        const rest = el('input', { type: 'number', min: '0.5', max: '200', step: '0.1', value: String(b.rest), title: 'unstretched length, cm (shorter = pulls harder; a string is slack when its ends are closer than this)', style: 'width:64px',
+        const rest = el('input', { type: 'number', min: '0.5', max: '200', step: '0.1', value: String(b.rest), title: t('insp_band_rest_title'), style: 'width:64px',
           onchange: (e: Event) => { const x = Number((e.target as HTMLInputElement).value); if (x > 0) { this.snapshot(); b.rest = x; this.changed(false); } } });
         // what it is: a rubber band, or a string, yarn or fishing line (a pendulum's line). Turned into
         // a string it is made as long as it is now, just taut
-        const kind = el('select', { title: 'What it is: a rubber band stretches a lot; a string, yarn or fishing line hardly at all (it goes slack, and breaks if pulled too hard)',
+        const kind = el('select', { title: t('insp_band_kind_title'),
           onchange: (e: Event) => {
             const k = (e.target as HTMLSelectElement).value;
             this.snapshot();
@@ -3142,11 +3250,11 @@ export class App {
             this.changed(false);
             this.refreshAll();
           } }, ...Object.entries(BAND_KINDS).map(([v, k]) => el('option', { value: v, textContent: k.label, selected: (b.kind ?? 'rubber') === v })));
-        bx.append(el('div', { className: 'row' }, el('span', { textContent: `to ${other === inst.uid ? 'itself' : this.nameOf(other)}`, style: 'flex:1' }), kind),
-          el('div', { className: 'row' }, el('span', { textContent: 'unstretched', style: 'flex:1' }), rest, el('span', { textContent: 'cm' }),
-            el('button', { textContent: 'Remove', onclick: () => this.removeBand(b.id) })));
+        bx.append(el('div', { className: 'row' }, el('span', { textContent: t('insp_to', { name: other === inst.uid ? t('insp_itself') : this.nameOf(other) }), style: 'flex:1' }), kind),
+          el('div', { className: 'row' }, el('span', { textContent: t('insp_unstretched'), style: 'flex:1' }), rest, el('span', { textContent: t('insp_cm') }),
+            el('button', { textContent: t('insp_remove'), onclick: () => this.removeBand(b.id) })));
       }
-      bx.append(el('div', { className: 'row' }, el('button', { textContent: this.banding ? 'Click two points...' : 'Rubber band...', className: this.banding ? 'active' : '', title: 'Stretch a rubber band between two points: click where it starts, then where it goes. It pulls them together, harder the more it stretches; past 8x its length it snaps. Then choose it to be a string, yarn or fishing line instead (a pendulum\'s line).',
+      bx.append(el('div', { className: 'row' }, el('button', { textContent: this.banding ? t('insp_band_click') : t('insp_band_new'), className: this.banding ? 'active' : '', title: t('insp_band_new_title'),
         onclick: () => { this.banding = this.banding ? null : { from: null }; this.gluing = null; this.belting = null; this.refreshAll(); } })));
       box.append(bx);
     }
@@ -3155,37 +3263,37 @@ export class App {
       const v = this.views.get(inst.uid);
       if (!v) return;
       const p = new THREE.Vector3().setFromMatrixPosition(v.root.matrixWorld);
-      pos.textContent = `Position: ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)} cm`;
+      pos.textContent = t('insp_position', { x: p.x.toFixed(1), y: p.y.toFixed(1), z: p.z.toFixed(1) });
     });
     box.append(pos);
     if (type.programmable) {
       const prog = this.project.programs[inst.uid];
       box.append(el('div', { className: 'box' },
-        el('div', { innerHTML: `<b>Program</b>: ${prog ? (prog.firmware ? `firmware ${prog.firmwareName ?? ''}` : `${prog.lang === 'arduino' ? 'Arduino C++' : 'JavaScript'}, ${prog.source.split('\n').length} lines`) : 'none yet'}` }),
-        el('div', { className: 'row' }, el('button', { textContent: 'Edit program...', className: 'primary', onclick: () => this.openProgram(inst.uid) }))));
+        el('div', { innerHTML: t('insp_program', { what: prog ? (prog.firmware ? t('insp_program_firmware', { name: prog.firmwareName ?? '' }) : t('insp_program_code', { lang: prog.lang === 'arduino' ? t('insp_program_arduino') : t('insp_program_js'), n: prog.source.split('\n').length })) : t('insp_program_none') }) }),
+        el('div', { className: 'row' }, el('button', { textContent: t('insp_program_edit'), className: 'primary', onclick: () => this.openProgram(inst.uid) }))));
     }
     const mine = this.project.wires.filter((w) => w.a.uid === inst.uid || w.b.uid === inst.uid);
     if (type.build({ ...type.defaults, ...inst.params }).pins?.length) {
-      const wl = el('div', { className: 'box' }, el('div', { innerHTML: `<b>Wires</b> (${mine.length})${mine.length ? '' : ': none. Press Wire (C) and click pins to connect.'}` }));
+      const wl = el('div', { className: 'box' }, el('div', { innerHTML: t('insp_wires', { n: mine.length, none: mine.length ? '' : t('insp_wires_none') }) }));
       for (const w of mine) {
         const [me, other] = w.a.uid === inst.uid ? [w.a, w.b] : [w.b, w.a];
         wl.append(el('div', { style: 'display:flex;align-items:center;gap:6px;margin-top:4px' },
           el('span', { className: 'cat-swatch', style: `background:${w.color}` }),
           el('span', { style: 'flex:1', textContent: `${me.pin} → ${this.nameOf(other.uid)} ${other.pin}` }),
-          el('button', { textContent: '×', title: 'Remove this wire', onclick: () => this.deleteWire(w.id) })));
+          el('button', { textContent: '×', title: t('insp_wire_remove_title'), onclick: () => this.deleteWire(w.id) })));
       }
       box.append(wl);
     }
     box.append(el('div', { className: 'row' },
-      el('button', { textContent: 'Duplicate', onclick: () => this.duplicateSelected() }),
-      el('button', { textContent: 'Delete', className: 'danger', onclick: () => this.deleteSelected() })));
+      el('button', { textContent: t('insp_duplicate'), onclick: () => this.duplicateSelected() }),
+      el('button', { textContent: t('insp_delete'), className: 'danger', onclick: () => this.deleteSelected() })));
     this.refreshReadouts();
   }
 
   private runInspector(box: HTMLElement) {
     const sim = this.sim!;
-    box.append(el('div', { className: 'insp-title', textContent: 'Running' }),
-      el('div', { className: 'insp-sub', textContent: 'What every part is doing. Servos and motors without wires can be driven by hand here.' }));
+    box.append(el('div', { className: 'insp-title', textContent: t('run_title') }),
+      el('div', { className: 'insp-sub', textContent: t('run_sub') }));
     // sealed boxes: their pressure and what gas is in them
     for (const [j, c0] of sim.chamberReadings().entries()) {
       const card = el('div', { className: 'box' }, el('b', { textContent: c0.name }));
@@ -3196,7 +3304,7 @@ export class App {
         const c = sim.chamberReadings()[j];
         if (!c) return;
         const gas = c.grams.filter(([, g]) => g >= 0.005).map(([l, g]) => `${l} ${g < 1 ? g.toFixed(2) : g.toFixed(1)} g`).join(', ');
-        const txt = `${c.sealed ? 'Shut' : 'Open'}: ${c.kPa.toFixed(1)} kPa (${(c.kPa / 101.325).toFixed(2)} atm)${c.sealed ? `, gas at ${Math.round(c.gasT)} C` : ''}\n${c.burst > 0 ? (c.latched ? `Latches hold up to ${c.burst} kPa over the air` : 'Latches gave way') : 'No latches: the lid only rests on it'}${gas ? `\nIn it: ${gas}` : ''}`;
+        const txt = t('run_chamber', { state: c.sealed ? t('run_shut') : t('run_open'), kpa: c.kPa.toFixed(1), atm: (c.kPa / 101.325).toFixed(2), gasT: c.sealed ? t('run_gas_at', { t: Math.round(c.gasT) }) : '', latches: c.burst > 0 ? (c.latched ? t('run_latches_hold', { kpa: c.burst }) : t('run_latches_gave')) : t('run_no_latches'), gas: gas ? t('run_in_it', { gas }) : '' });
         if (lines.textContent !== txt) lines.textContent = txt;
       });
     }
@@ -3206,10 +3314,10 @@ export class App {
       const head = el('div', {}, el('b', { textContent: d.view.inst.name }));
       card.append(head);
       if (PART_BY_ID.get(d.view.inst.type)?.programmable)
-        head.append(' ', el('button', { textContent: 'Serial / program', onclick: () => this.openProgram(d.view.inst.uid) }));
+        head.append(' ', el('button', { textContent: t('run_serial'), onclick: () => this.openProgram(d.view.inst.uid) }));
       // a board on Wi-Fi with a web server: its page, in the app's browser (or yours)
       const uid = d.view.inst.uid;
-      const web = el('button', { className: 'primary', textContent: 'Open its web page', style: 'display:none', onclick: () => {
+      const web = el('button', { className: 'primary', textContent: t('run_open_web'), style: 'display:none', onclick: () => {
         const i = this.net?.info(uid);
         if (i?.server) this.webView.open(d.view.inst.name, i.ip, i.server.url);
       } }) as HTMLButtonElement;
@@ -3245,7 +3353,7 @@ export class App {
           const box = el('input', { type: 'text', placeholder: ctl.label }) as HTMLInputElement;
           const send = () => { ctl.send(box.value); box.value = ''; };
           box.onkeydown = (e) => { if (e.key === 'Enter') send(); e.stopPropagation(); };
-          card.append(el('div', { className: 'row' }, box, el('button', { textContent: 'Send', onclick: send })));
+          card.append(el('div', { className: 'row' }, box, el('button', { textContent: t('run_send'), onclick: send })));
         } else {
           card.append(el('div', { className: 'field' }, el('label', { textContent: ctl.label }),
             el('input', { type: 'range', min: String(ctl.min), max: String(ctl.max), step: String(ctl.step), value: String(ctl.get()), oninput: (e: Event) => ctl.set(Number((e.target as HTMLInputElement).value)) })));
@@ -3262,15 +3370,15 @@ export class App {
       const slider = el('input', { type: 'range', min: servo ? '-90' : '-100', max: servo ? '90' : '100', step: '1',
         value: String(servo ? Math.round((a.target * 180) / Math.PI) : Math.round(a.target * 100)),
         oninput: (e: Event) => sim.command(a.id, Number((e.target as HTMLInputElement).value)) });
-      card.append(el('div', { className: 'field' }, el('label', { textContent: servo ? 'Angle (deg)' : 'Power (%)' }), slider));
+      card.append(el('div', { className: 'field' }, el('label', { textContent: servo ? t('run_angle') : t('run_power') }), slider));
       card.append(val);
       this.readouts.push(() => {
         const deg = Math.round((a.angle * 180) / Math.PI);
         const rpm = Math.round((a.speed * 60) / (2 * Math.PI));
         val.className = a.stallReported ? 'warn' : 'note';
         val.textContent = servo
-          ? `at ${deg} deg (asked ${Math.round((a.target * 180) / Math.PI)})${a.stallReported ? ' - stalled' : ''}`
-          : `${rpm} rpm`;
+          ? t('run_servo_at', { deg, asked: Math.round((a.target * 180) / Math.PI), stalled: a.stallReported ? t('run_stalled') : '' })
+          : t('run_rpm', { rpm });
       });
       box.append(card);
     }
@@ -3279,25 +3387,28 @@ export class App {
   }
 
   private showHelp() {
-    this.toast('Left: parts. Click one, then click where it goes (on the bench or on another part: it gets glued there). ' +
-      'Wire (C): click a pin, then another. Program: write the selected board\'s code. ' +
-      'Finding a part: type in the search box at the top of the parts list (Ctrl+F; Enter picks the first one). The Libraries window has its own search. ' +
-      'Mechanics: gears mesh when their teeth meet (by tooth count); pulleys turn together through a belt (select one, Belt to...); an Axle (free) holds gears and pulleys (its "Turns" setting makes it a ratchet: one way only); a Tank track has its own motor; mecanum and omni wheels drive any way. ' +
-      'Springs: a Coil spring squeezes or stretches and pushes back; a Mainspring drives a gear train (select it while running to wind it); an Escapement lets a clock\'s train on one beat at a time (see the Spring clock example). A Block, Plate or Rod set to "Bends" springs back, and an imported 3D model can be a coil spring, spiral spring or bendy (its "Elastic" setting). Rubber band: select a part, Rubber band..., then click the two points; in the part\'s settings it can be made a Cotton string, Yarn or Fishing line instead (a pendulum\'s line: it goes slack, and breaks if pulled too hard). Pushed past what they take, things take a set or snap. The Household physics lab library (Libraries) has everyday things for experiments: marbles, a toy car, cans, sticks, clips, washers, CDs, track liners that slip or grip, a stopwatch, stands, ramps and curved tracks. Swung too far, the anchor of a pendulum comes off the teeth of the escape wheel and the train runs free. ' +
-      'Magnets (parts list): disc, block and bar magnets pull or push each other (north to south pulls) and pick up steel (anything set to steel, and library parts marked steel); pulled harder than their pull, they let go. Round things slow as they roll, by what they roll on. ' +
-      'ESP32s talk to each other with ESP-NOW (esp_now.h, by MAC address), and BluetoothSerial shows in the serial monitor marked [BT]. ' +
-      'Bluetooth LE (ArduinoBLE.h, UNO R4 WiFi and ESP32s): the run panel is a phone: "Phone: connect", see the values, write the writable ones. The UNO R4 WiFi\'s 12 x 8 LED matrix shows what Arduino_LED_Matrix.h / ArduinoGraphics.h draw. A Speaker amp (MAX98357A) plays an ESP32\'s I2S sound (ESP_I2S.h or driver/i2s.h) through a Speaker. Batteries show how long a full charge lasts at the run\'s average draw (and say so when you press Stop); what a run uses stays used, and they lose a little on the shelf between sessions (set a battery\'s Charge to 100 for a fresh one; project settings > Battery time runs them down faster). A PS2 controller (library) is played with a game pad plugged into this PC, or the keyboard (arrows, 1-4, Q / E, Enter, I J K L). ' +
-      'Flying: a Brushless motor + propeller on an ESC (servo signal from a board: 1000 us to arm, up to 2000 for full thrust); wired straight it turns clockwise, two phase wires swapped counter-clockwise, to suit its propeller. ' +
-      'The move / turn arrows sit at the centre of the selected part (Grid menu: or its centre of mass, or its base). ' +
-      'API (toolbar): your own programs drive the bench at http://127.0.0.1:7420/ (run, step, positions, buttons, serial; GET / there lists it all; this PC only, never web pages). ' +
-      'MicroPython: an RP2040 board runs the real MicroPython: choose MicroPython in its program editor and write Python (machine.Pin, PWM, ADC, I2C, time); when the program ends, its >>> prompt is yours in the serial box. ' +
-      'Sensors: a Thermal camera (AMG8833, 8 x 8 temperatures; Adafruit_AMG88xx) sees Warm objects; a Lidar (RPLidar A1; the RPLidar library on a serial port) measures all the way round. ' +
-      'Courses (parts list): a ramp or hill, stairs, speed bumps, walls, an arena, rough ground, an obstacle field and line tracks to test a robot on; they are fixed in place on the bench. ' +
-      'Ruler (M): click two points for the distance. Meter (V): a multimeter: click a pin (red probe), then another (black); it reads live while running. Parts list: what to buy with rough prices, and a wiring sheet to copy, save or print. ' +
-      'Your own designs: My boards > Import 3D model (.stl) makes a part of it (its look, its weight, and a solid shape that keeps holes and hollows open); pieces of it that don\'t touch (gears, a lid, a clock\'s hands) can each become their own part, put down as they sat in the model. ' +
-      'Grid (toolbar, G): parts snap to it when placed or moved; a part you put things on gets its own grid that fits it (odd sizes too), shown as blue dots. UI (toolbar): how big the buttons and text are; auto follows your display settings and screen. ' +
-      'Your own boards: My boards (bottom of the parts list) > Import KiCad board or Make a part. Libraries: add-on parts to download. ' +
-      'Drag with the left mouse to turn the view, right to slide, wheel to move forward and back the way you look (Ctrl + wheel: zoom).Run starts everything; while running, drag a part to pick it up and carry it (while holding: W A S D and R / F move the camera and what you hold comes along, right-drag turns the camera, Q / E turn it, the wheel sets the grip, X pins it in the air at the point you hold (1 pin: it turns about it; 2: a hinge; 3: held still; X on a pin again takes it out); let go to drop or throw it); hold Shift to shove things with a small ball. Click buttons to press them. Pin graph shows pins over time; Plot in a serial monitor graphs printed numbers.', 'info');
+    this.toast([
+      t('help_parts'),
+      t('help_wire'),
+      t('help_find'),
+      t('help_mech'),
+      t('help_springs'),
+      t('help_household'),
+      t('help_magnets'),
+      t('help_espnow'),
+      t('help_ble'),
+      t('help_flying'),
+      t('help_arrows'),
+      t('help_api'),
+      t('help_micropython'),
+      t('help_sensors'),
+      t('help_courses'),
+      t('help_ruler'),
+      t('help_designs'),
+      t('help_grid'),
+      t('help_boards'),
+      t('help_controls'),
+    ].join(' '), 'info');
   }
 }
 

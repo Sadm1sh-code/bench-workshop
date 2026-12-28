@@ -4,6 +4,7 @@
 // frequency. A floating panel over the bench; it keeps recording while it is open.
 import type { Circuit } from '../elec/circuit';
 import type { PartView } from '../views';
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
@@ -66,7 +67,7 @@ export class PinGraph {
   private show() {
     this.canvas = el('canvas', { className: 'pg-canvas', width: 560, height: 240 });
     this.list = el('div', { className: 'pg-list' });
-    this.pick = el('select', { title: 'Add a pin to the graph' }) as HTMLSelectElement;
+    this.pick = el('select', { title: t('pg_add_pin') }) as HTMLSelectElement;
     this.pick.onfocus = () => this.fillPick();
     this.pick.onmousedown = () => this.fillPick();
     this.pick.onchange = () => {
@@ -75,16 +76,16 @@ export class PinGraph {
       this.pick.value = '';
     };
     this.fillPick();
-    const spanSel = el('select', { title: 'How much time the graph shows' },
+    const spanSel = el('select', { title: t('pg_span_title') },
       ...[0.05, 0.2, 0.5, 2, 5, 10, 30].map((s) => el('option', { value: String(s), textContent: s < 1 ? `${s * 1000} ms` : `${s} s`, selected: s === this.span }))) as HTMLSelectElement;
     spanSel.onchange = () => { this.span = Number(spanSel.value); this.redraw(); };
-    const hold = el('button', { textContent: 'Hold', title: 'Stop the graph moving (it keeps recording)' }) as HTMLButtonElement;
+    const hold = el('button', { textContent: t('pg_hold'), title: t('pg_hold_title') }) as HTMLButtonElement;
     hold.onclick = () => { this.paused = !this.paused; hold.classList.toggle('active', this.paused); hold.textContent = this.paused ? 'Holding' : 'Hold'; this.redraw(); };
     const head = el('div', { className: 'pg-head' },
-      el('span', { className: 'pg-title', textContent: 'Pin graph' }), this.pick, spanSel, hold,
-      el('button', { className: 'modal-x', textContent: '×', title: 'Close (the pins stay picked)', onclick: () => this.close() }));
+      el('span', { className: 'pg-title', textContent: t('pg_title') }), this.pick, spanSel, hold,
+      el('button', { className: 'modal-x', textContent: '×', title: t('pg_close'), onclick: () => this.close() }));
     this.box = el('div', { className: 'pingraph' }, head, this.canvas, this.list,
-      el('div', { className: 'pg-note', textContent: 'Voltage of each pin, sampled 240 times a second while running. Faster changes (a clock line) show as a filled block; PWM as a band with its duty and frequency.' }));
+      el('div', { className: 'pg-note', textContent: t('pg_note') }));
     // drag it by its title bar
     head.onpointerdown = (e) => {
       if ((e.target as HTMLElement).tagName !== 'DIV' && (e.target as HTMLElement).tagName !== 'SPAN') return;
@@ -137,8 +138,8 @@ export class PinGraph {
     this.list.replaceChildren(...this.chans.map((c, i) =>
       el('span', { className: 'pg-chip', style: `border-color:${COLORS[i % COLORS.length]}` },
         el('span', { style: `color:${COLORS[i % COLORS.length]}`, textContent: '■ ' }), c.label,
-        el('button', { textContent: '×', title: 'Take it off the graph', onclick: () => { this.chans.splice(i, 1); this.renderList(); this.redraw(); } }))));
-    if (!this.chans.length) this.list.append(el('span', { className: 'pg-empty', textContent: 'Pick pins above, then run.' }));
+        el('button', { textContent: '×', title: t('pg_remove_pin'), onclick: () => { this.chans.splice(i, 1); this.renderList(); this.redraw(); } }))));
+    if (!this.chans.length) this.list.append(el('span', { className: 'pg-empty', textContent: t('pg_empty') }));
   }
 
   /** after each simulation step */

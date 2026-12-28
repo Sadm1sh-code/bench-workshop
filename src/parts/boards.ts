@@ -4,6 +4,8 @@
 // builder makes the part, and elec/boards.ts makes it run (sketchBoard).
 import { boxMesh, group, headerRow } from './geo';
 import type { PartType, PinDef } from './types';
+import { t } from '../i18n';
+import { pinLabels } from './geo';
 
 const P = 0.254; // 0.1 inch, cm
 
@@ -58,11 +60,11 @@ export function boardPart(b: BoardDef, programmable: 'sketch' = 'sketch'): PartT
   return {
     id: b.id,
     name: b.name,
-    category: 'Boards',
+    category: t('cat_boards'),
     description: b.description,
     swatch: b.color,
     programmable,
-    params: [{ key: 'usb', label: 'USB cable plugged in (5 V)', kind: 'bool' }],
+    params: [{ key: 'usb', label: t('param_usb'), kind: 'bool' }],
     defaults: { usb: true },
     build: () => {
       const kinds = b.kinds ?? {};
@@ -90,6 +92,18 @@ export function boardPart(b: BoardDef, programmable: 'sketch' = 'sketch'): PartT
         led.userData.builtinLed = true;
         leds.push(led);
       }
+      // (pin labels as a silkscreen texture)
+      const labels = pinLabels(pins.map((p) => {
+        // найти ряд, к которому относится контакт, и сдвинуть подпись от него к центру платы
+        const r = b.rows.find((rr) => Math.abs((rr.along === 'z' ? p.pos[0] : p.pos[2]) - rr.at) < 0.01) ?? b.rows[0];
+        const shift = 0.22;
+        return r.along === 'z'
+          ? { id: p.id, x: p.pos[0] - Math.sign(p.pos[0] || 1) * shift, z: p.pos[2] }
+          : { id: p.id, x: p.pos[0], z: p.pos[2] - Math.sign(p.pos[2] || 1) * shift };
+      }), b.w, b.d);
+      labels.position.y = 0.25;
+      extras.push(labels);
+
       return {
         bodies: [{
           name: 'body', pos: [0, 0.08, 0], mass: b.mass,
@@ -119,8 +133,8 @@ const nanoExtra: Record<string, Partial<PinDef>> = {
 };
 pwmLabel(['D3', 'D5', 'D6', 'D9', 'D10', 'D11'], nanoExtra);
 export const NANO: BoardDef = {
-  id: 'arduino-nano', name: 'Arduino Nano', color: '#1f5fbf', w: 1.8, d: 4.5, mass: 7,
-  description: 'The classic Arduino Nano (ATmega328P): 5 V logic, D0-D13 and A0-A7 (A6 and A7 read only), PWM on 3, 5, 6, 9, 10, 11, its LED on 13. analogRead gives 0-1023 for 0-5 V. I2C on A4 (SDA) / A5 (SCL); SPI on 13 / 11 / 12. USB, or 7-12 V on VIN.',
+  id: 'arduino-nano', name: t('part_nano'), color: '#1f5fbf', w: 1.8, d: 4.5, mass: 7,
+  description: t('desc_nano'),
   rows: [
     { ids: nanoL, along: 'z', at: -0.762, start: -((nanoL.length - 1) * P) / 2 },
     { ids: nanoR, along: 'z', at: 0.762, start: -((nanoR.length - 1) * P) / 2 },
@@ -160,8 +174,8 @@ pwmLabel(megaPwm, megaExtra);
 const t1 = -megaW / 2 + 1.7, t2 = t1 + 9 * P + 0.41, t3 = t2 + 7 * P + 0.41;
 const b1 = -megaW / 2 + 2.4, b2 = b1 + 6 * P + 0.66, b3 = b2 + 7 * P + 0.41;
 export const MEGA: BoardDef = {
-  id: 'arduino-mega', name: 'Arduino Mega 2560', color: '#1f5fbf', w: megaW, d: megaD, mass: 37,
-  description: 'The Arduino Mega 2560: 54 digital pins (D0-D53), 16 analog inputs (A0-A15), PWM on 2-13 and 44-46, four serial ports (Serial on 0/1, Serial1 18/19, Serial2 16/17, Serial3 14/15), I2C on 20 (SDA) / 21 (SCL), SPI on 52 / 51 / 50 / 53. 5 V logic; analogRead gives 0-1023. USB, or 7-12 V on VIN.',
+  id: 'arduino-mega', name: t('part_mega'), color: '#1f5fbf', w: megaW, d: megaD, mass: 37,
+  description: t('desc_mega'),
   rows: [
     { ids: megaTop1, along: 'x', at: -megaD / 2 + 0.15, start: t1 },
     { ids: megaTop2, along: 'x', at: -megaD / 2 + 0.15, start: t2 },
@@ -205,8 +219,8 @@ const ESP8266_COMMON = {
 const nmL = ['A0', 'RSV', 'RSV2', 'SD3', 'SD2', 'SD1', 'CMD', 'SD0', 'CLK', 'GND', '3V3', 'EN', 'RST', 'GND2', 'VIN'];
 const nmR = ['D0', 'D1', 'D2', 'D3', 'D4', '3V3b', 'GND3', 'D5', 'D6', 'D7', 'D8', 'RX', 'TX', 'GND4', '3V3c'];
 export const NODEMCU: BoardDef = {
-  id: 'esp8266-nodemcu', name: 'ESP8266 NodeMCU (Wi-Fi)', color: '#24262b', w: 2.6, d: 4.9, mass: 9,
-  description: 'An ESP8266 NodeMCU board with Wi-Fi (#include <ESP8266WiFi.h>, ESP8266WebServer): it joins the bench\'s Wi-Fi like an ESP32. Pins named D0-D8 on the board are the chip\'s GPIO numbers in programs (D1 = 5, and D1 works as a name too). One analog input, A0 (0-1023 for 0-3.3 V). Its LED is on D4 (GPIO2) and lights when LOW. I2C on D2 (SDA) / D1 (SCL). USB, or 5 V on VIN.',
+  id: 'esp8266-nodemcu', name: t('part_nodemcu'), color: '#24262b', w: 2.6, d: 4.9, mass: 9,
+  description: t('desc_nodemcu'),
   rows: [
     { ids: nmL, along: 'z', at: -1.143, start: -((nmL.length - 1) * P) / 2 },
     { ids: nmR, along: 'z', at: 1.143, start: -((nmR.length - 1) * P) / 2 },
@@ -224,8 +238,8 @@ export const NODEMCU: BoardDef = {
 const d1L = ['RST', 'A0', 'D0', 'D5', 'D6', 'D7', 'D8', '3V3'];
 const d1R = ['TX', 'RX', 'D1', 'D2', 'D3', 'D4', 'GND', '5V'];
 export const D1MINI: BoardDef = {
-  id: 'esp8266-d1mini', name: 'ESP8266 D1 mini (Wi-Fi)', color: '#1d6b8c', w: 2.56, d: 3.48, mass: 3,
-  description: 'The tiny Wemos D1 mini (ESP8266, Wi-Fi): the same chip and names as the NodeMCU (D0-D8 = the chip\'s GPIO numbers, A0 0-1023 for 0-3.3 V, its LED on D4 lights when LOW), on a board the size of a stamp. USB, or 5 V on its 5V pin.',
+  id: 'esp8266-d1mini', name: t('part_d1mini'), color: '#1d6b8c', w: 2.56, d: 3.48, mass: 3,
+  description: t('desc_d1mini'),
   rows: [
     { ids: d1L, along: 'z', at: -1.143, start: -((d1L.length - 1) * P) / 2 },
     { ids: d1R, along: 'z', at: 1.143, start: -((d1R.length - 1) * P) / 2 },
@@ -247,8 +261,8 @@ const s3L = ['3V3', '3V3b', 'RST', 'IO4', 'IO5', 'IO6', 'IO7', 'IO15', 'IO16', '
 const s3R = ['GND2', 'TX', 'RX', 'IO1', 'IO2', 'IO42', 'IO41', 'IO40', 'IO39', 'IO38', 'IO37', 'IO36', 'IO35', 'IO0', 'IO45', 'IO48', 'IO47', 'IO21', 'IO20', 'IO19', 'GND3', 'GND4'];
 const s3Analog = ['IO1', 'IO2', 'IO3', 'IO4', 'IO5', 'IO6', 'IO7', 'IO8', 'IO9', 'IO10', 'IO11', 'IO12', 'IO13', 'IO14', 'IO15', 'IO16', 'IO17', 'IO18', 'IO19', 'IO20'];
 export const ESP32S3: BoardDef = {
-  id: 'esp32s3-board', name: 'ESP32-S3 board (Wi-Fi)', color: '#24262b', w: 2.6, d: 6.3, mass: 10,
-  description: 'An ESP32-S3 DevKitC-1 with Wi-Fi: GPIO numbers as printed (IO8 = 8), analog on IO1-IO20 (0-4095), its RGB LED on 48 (LED_BUILTIN / RGB_BUILTIN), I2C on 8 (SDA) / 9 (SCL), SPI on 12 / 11 / 13 / 10, Serial1 on 18 (RX) / 17 (TX). WiFi and WebServer as on an ESP32. USB, or 5 V on its 5V pin.',
+  id: 'esp32s3-board', name: t('part_esp32s3'), color: '#24262b', w: 2.6, d: 6.3, mass: 10,
+  description: t('desc_esp32s3'),
   rows: [
     { ids: s3L, along: 'z', at: -1.143, start: -((s3L.length - 1) * P) / 2 },
     { ids: s3R, along: 'z', at: 1.143, start: -((s3R.length - 1) * P) / 2 },
@@ -269,8 +283,8 @@ export const ESP32S3: BoardDef = {
 const c3L = ['5V', 'GND', '3V3', 'IO4', 'IO3', 'IO2', 'IO1', 'IO0'];
 const c3R = ['IO5', 'IO6', 'IO7', 'IO8', 'IO9', 'IO10', 'IO20', 'IO21'];
 export const ESP32C3: BoardDef = {
-  id: 'esp32c3-mini', name: 'ESP32-C3 SuperMini (Wi-Fi)', color: '#24262b', w: 1.8, d: 2.25, mass: 2,
-  description: 'The tiny ESP32-C3 SuperMini with Wi-Fi: GPIO numbers as printed, analog on 0-4 (0-4095), its blue LED on 8 (lights when LOW), I2C on 8 (SDA) / 9 (SCL), SPI on 4 / 6 / 5 / 7, Serial on 20 (RX) / 21 (TX). WiFi and WebServer as on an ESP32. USB, or 5 V on its 5V pin.',
+  id: 'esp32c3-mini', name: t('part_esp32c3'), color: '#24262b', w: 1.8, d: 2.25, mass: 2,
+  description: t('desc_esp32c3'),
   rows: [
     { ids: c3L, along: 'z', at: -0.762, start: -((c3L.length - 1) * P) / 2 },
     { ids: c3R, along: 'z', at: 0.762, start: -((c3R.length - 1) * P) / 2 },
@@ -296,8 +310,8 @@ const pwL = ['GP0', 'GP1', 'GND', 'GP2', 'GP3', 'GP4', 'GP5', 'GND2', 'GP6', 'GP
 const pwR = ['VBUS', 'VSYS', 'GND5', 'EN', '3V3', 'GP28', 'GND6', 'GP27', 'GP26', 'RUN', 'GP22', 'GND7', 'GP21', 'GP20', 'GP19', 'GP18', 'GND8', 'GP17', 'GP16', 'GND9'];
 const pwGnd = [...pwL, ...pwR].filter((p) => p.startsWith('GND'));
 export const PICOW: BoardDef = {
-  id: 'pico-w', name: 'Pico W (Wi-Fi, sketches)', color: '#2e7d4f', w: 2.1, d: 5.1, mass: 4,
-  description: 'A Raspberry Pi Pico W for Arduino-style sketches (the arduino-pico core): GP0-GP28 as printed, analog on GP26-GP28 (A0-A2; 0-1023, analogReadResolution(12) for 0-4095), its LED is LED_BUILTIN (on the Wi-Fi chip), I2C on GP4 (SDA) / GP5 (SCL), SPI on GP18 / GP19 / GP16 / GP17, Serial1 on GP0 / GP1, Serial2 on GP8 / GP9. WiFi.h and WebServer.h as on an ESP32; WiFi.begin waits until connected. USB, or 1.8-5.5 V on VSYS. (To run a real .uf2 instead, use the RP2040 board.)',
+  id: 'pico-w', name: t('part_picow'), color: '#2e7d4f', w: 2.1, d: 5.1, mass: 4,
+  description: t('desc_picow'),
   rows: [
     { ids: pwL, along: 'z', at: -2.1 / 2 + 0.15, start: -((pwL.length - 1) * P) / 2 },
     { ids: pwR, along: 'z', at: 2.1 / 2 - 0.15, start: -((pwR.length - 1) * P) / 2 },

@@ -11,6 +11,7 @@ import { drawScreen, screensOf } from '../lib/format';
 import { BLE_PROPS, bleKindName, bleParse, bleShow, type BleKind } from '../sketch/blecodec';
 import type { PartView } from '../views';
 import type { Circuit, Control, Device, I2CChip } from './circuit';
+import { t } from '../i18n';
 
 export interface DeviceHooks {
   serial(uid: string, text: string): void;
@@ -34,7 +35,7 @@ const ipToInt = (ip: string) => ip.split('.').reduce((a, b) => ((a << 8) | (Numb
 const wifiLine = (i: { status: number; ip: string; ap: string | null; server: { httpPort: number } | null } | null | undefined) => {
   if (!i) return 'Wi-Fi: off';
   const net = i.ap ? `its own network "${i.ap}", ${i.ip}` : i.status === 3 ? `connected, ${i.ip}` : i.status === 4 ? 'wrong password' : i.status === 1 ? 'no such network' : 'connecting...';
-  return `Wi-Fi: ${net}${i.server ? `, web server on port ${i.server.httpPort}` : ''}`;
+  return t('wifi_line', { net: i.ap ? t('wifi_ap', { name: i.ap, ip: i.ip }) : i.status === 3 ? t('wifi_conn', { ip: i.ip }) : i.status === 4 ? t('wifi_badpass') : i.status === 1 ? t('wifi_nonet') : t('wifi_connecting'), srv: i.server ? t('wifi_srv', { port: i.server.httpPort }) : '' });
 };
 
 /** Sketch libraries ("#include <LedControl.h>"): filled in by the library store (lib/store.ts). */
@@ -97,7 +98,7 @@ export function ledDevice(v: PartView): Device {
       lit = burnt || dv < 1.8 ? 0 : Math.min(1, (dv - 1.6) / 1.4);
       glow(lens, lit);
     },
-    status: () => [burnt ? 'burnt out' : lit > 0 ? `lit (${Math.round(lit * 100)}%)` : 'off'],
+    status: () => [burnt ? t('status_burnt') : lit > 0 ? t('led_lit', { pct: Math.round(lit * 100) }) : t('status_off')],
     current: () => lit * 0.012,
     dispose: () => glow(lens, 0),
   };
@@ -113,7 +114,7 @@ export function buttonDevice(v: PartView): Device {
       pressed = down;
       for (const m of cap) m.position.y = down ? 0.38 : 0.5;
     },
-    status: () => [pressed ? 'pressed' : 'released (click it to press)'],
+    status: () => [pressed ? t('btn_pressed') : t('btn_released')],
   };
 }
 
@@ -122,7 +123,7 @@ export function buttonDevice(v: PartView): Device {
 export function igniterDevice(v: PartView, hooks: DeviceHooks): Device {
   const uid = v.inst.uid;
   const tip = lensMeshes(v, 'tip');
-  let wasHigh = false, hot = 0, shots = 0, t = 0, timed = false;
+  let wasHigh = false, hot = 0, shots = 0, elapsed = 0, timed = false;
   const delay = Number(v.inst.params.delay ?? 0);
   const fire = (why: string) => {
     shots++;
@@ -138,16 +139,16 @@ export function igniterDevice(v: PartView, hooks: DeviceHooks): Device {
       const high = dv >= 2.5;
       if (high && !wasHigh) fire(`${dv.toFixed(1)} V across its pins`);
       // (its own timer)
-      t += dt;
-      if (delay > 0 && !timed && t >= delay) { timed = true; fire(`its timer, ${delay} s`); }
+      elapsed += dt;
+      if (delay > 0 && !timed && elapsed >= delay) { timed = true; fire(`its timer, ${delay} s`); }
       wasHigh = high;
       if (hot > 0) {
         hot = high ? 1 : Math.max(0, hot - dt * 2);
         glow(tip, hot, '#ff7a1a');
       }
     },
-    status: () => [shots ? `fired ${shots} time${shots > 1 ? 's' : ''}${wasHigh ? ' (powered now: glowing)' : ''}` : `ready: press Fire, or put 2.5 V or more across + and -${delay > 0 && !timed ? `; fires by itself at ${delay} s` : ''}`],
-    controls: () => [{ kind: 'button', label: 'Fire', press: (down) => { if (down) fire('its Fire button'); } }],
+    status: () => [shots ? t('ign_fired', { n: shots, s: shots > 1 ? 's' : '', glow: wasHigh ? t('ign_glow_now') : '' }) : t('ign_ready', { auto: delay > 0 && !timed ? t('ign_auto', { s: delay }) : '' })],
+    controls: () => [{ kind: 'button', label: t('ign_fire_btn'), press: (down) => { if (down) fire('its Fire button'); } }],
     // (a hot wire draws about an amp while it is powered)
     current: () => (wasHigh ? 1 : 0),
     dispose: () => glow(tip, 0),
@@ -163,8 +164,8 @@ export function knobDevice(v: PartView): Device {
       if (lo === null || hi === null) return;
       c.drive(v.inst.uid, 'W', { v: lo + (hi - lo) * pos, strength: 1, src: `${name(v)} W` });
     },
-    status: () => [`turned to ${Math.round(pos * 100)}%`],
-    controls: () => [{ label: 'Turned to (%)', min: 0, max: 100, step: 1, get: () => pos * 100, set: (x) => (pos = x / 100) }],
+    status: () => [t('knob_turned', { pct: Math.round(pos * 100) })],
+    controls: () => [{ label: t('param_knob_ui'), min: 0, max: 100, step: 1, get: () => pos * 100, set: (x) => (pos = x / 100) }],
   };
 }
 
@@ -188,7 +189,7 @@ export function drv8833Device(v: PartView): Device {
         }
       }
     },
-    status: () => [burnt ? 'burnt out' : powered ? 'powered' : 'no motor power on VM'],
+    status: () => [burnt ? t('status_burnt') : powered ? t('drv_powered') : t('drv_no_vm')],
     current: () => (powered && cRef && devRef ? 0.002 + outputLoad(cRef, devRef, v.inst.uid, ['AOUT1', 'AOUT2', 'BOUT1', 'BOUT2']) : 0),
   };
   devRef = dev;
@@ -243,7 +244,7 @@ export function l298nDevice(v: PartView): Device {
       load = outputLoad(c, dev, uid, ['OUT1', 'OUT2', 'OUT3', 'OUT4']);
       if (powered && vs < 6.5) c.warnOnce(`low:${uid}`, `${name(v)} gets ${vs.toFixed(1)} V: it loses ~2 V inside, so the motors get ~${Math.max(0, vs - 2).toFixed(1)} V. TT motors want 4.5-6 V: give it 7-9 V (two Li-ion cells, or 6 AA).`);
     },
-    status: () => [burnt ? 'burnt out' : powered ? `powered, ${vs.toFixed(1)} V in (motors get ~${Math.max(0, vs - 2).toFixed(1)} V)` : 'no motor power on 12V', ...(powered ? [`${(load * 1000).toFixed(0)} mA to the motors`] : [])],
+    status: () => [burnt ? t('status_burnt') : powered ? t('l298_powered', { vin: vs.toFixed(1), vmot: Math.max(0, vs - 2).toFixed(1) }) : t('l298_no_12v'), ...(powered ? [t('l298_load', { ma: (load * 1000).toFixed(0) })] : [])],
     current: () => (powered ? 0.036 + load : 0),
   };
   return dev;
@@ -272,7 +273,7 @@ export function servoDevice(v: PartView): Device {
       const angle = ((pulse - 1500) / 1000) * (Math.PI / 2);
       c.sim.driveActuator(a, ok ? angle : a.target, volts, !ok);
     },
-    status: () => [burnt ? 'burnt out' : volts < 3.5 ? 'no power' : pulse ? `pulse ${Math.round(pulse)} us` : 'no signal (limp)', `${volts.toFixed(1)} V`],
+    status: () => [burnt ? t('status_burnt') : volts < 3.5 ? t('status_nopower') : pulse ? t('servo_pulse', { us: Math.round(pulse) }) : t('servo_nosig'), t('volts_val', { v: volts.toFixed(1) })],
     current() { // typical hobby-servo draw: idle, moving, stalled (scaled to its size)
       if (burnt || volts < 3.5) return 0;
       const a = actuatorRef;
@@ -306,7 +307,7 @@ export function motorDevice(v: PartView): Device {
       c.sim.driveActuator(a, Math.sign(volts), Math.abs(volts), Math.abs(volts) < 0.2);
       rpmFrac = Math.min(1, Math.abs(a.speed) / Math.max(1, a.spec.speed * (Math.abs(volts) / a.spec.ratedVolts)));
     },
-    status: () => [`${volts.toFixed(1)} V`],
+    status: () => [t('volts_val', { v: volts.toFixed(1) })],
     current: () => (Math.abs(volts) < 0.2 ? 0 : 0.8 * (Math.abs(volts) / 6) * (1 - 0.85 * rpmFrac)), // stall ~0.8 A at 6 V, ~0.12 A free-running
   };
 }
@@ -346,7 +347,7 @@ export function hcsr04Device(v: PartView): Device {
       if (distance === null || distance > 400) return 38000; // no echo: the sensor gives up after 38 ms
       return Math.max(2, distance) * 58;
     },
-    status: () => [burnt ? 'burnt out' : !powered ? 'no power (needs 5 V)' : distance === null ? 'nothing within 4 m' : `sees ${distance.toFixed(1)} cm`],
+    status: () => [burnt ? t('status_burnt') : !powered ? t('hcsr_nopower') : distance === null ? t('hcsr_nothing') : t('hcsr_sees', { cm: distance.toFixed(1) })],
   };
   return dev;
 }
@@ -451,7 +452,7 @@ export function sketchBoard(v: PartView, spec: BoardSpec, hooks: DeviceHooks): D
     if (!ble.begun) return [];
     const out: Control[] = [{
       kind: 'button',
-      label: ble.connected ? 'Phone: disconnect' : `Phone: connect to "${ble.name || 'Arduino'}"`,
+      label: ble.connected ? t('ble_phone_disconnect') : t('ble_phone_connect', { name: ble.name || 'Arduino' }),
       press: (down) => {
         if (!down) return;
         if (ble.connected) toBoard({ t: 'disconnect' });
@@ -463,7 +464,7 @@ export function sketchBoard(v: PartView, spec: BoardSpec, hooks: DeviceHooks): D
       for (const c of ble.chars)
         if (c.props & (BLE_PROPS.BLEWrite | BLE_PROPS.BLEWriteWithoutResponse))
           out.push({
-            kind: 'text', label: `Phone writes ${bleLabel(c)} (${bleKindName[c.kind]})`,
+            kind: 'text', label: t('ble_phone_write', { name: bleLabel(c), kind: bleKindName[c.kind] }),
             send: (t) => {
               const bytes = bleParse(c.kind, t).slice(0, c.size || 512);
               if (toBoard({ t: 'write', uuid: c.uuid, bytes })) c.bytes = bytes; // (the phone shows what it wrote)
@@ -474,7 +475,7 @@ export function sketchBoard(v: PartView, spec: BoardSpec, hooks: DeviceHooks): D
   };
   const bleLines = () => {
     if (!ble.begun) return [];
-    const head = `Bluetooth "${ble.name || 'Arduino'}": ${ble.connected ? 'phone connected' : ble.adv ? 'advertising' : 'not advertising'}`;
+    const head = t('ble_head', { name: ble.name || 'Arduino', state: ble.connected ? t('ble_state_conn') : ble.adv ? t('ble_state_adv') : t('ble_state_noadv') });
     if (!ble.connected) return [head];
     return [head, ...ble.chars.filter((c) => c.props & (BLE_PROPS.BLERead | BLE_PROPS.BLENotify | BLE_PROPS.BLEIndicate | BLE_PROPS.BLEWrite))
       .map((c) => `${bleLabel(c)} = ${bleShow(c.kind, c.bytes)}${c.n > 1 ? ` (${c.n} updates)` : ''}`)];
@@ -735,7 +736,7 @@ export function sketchBoard(v: PartView, spec: BoardSpec, hooks: DeviceHooks): D
       }
     },
     status: () => [
-      !lastPowered ? 'no power' : crashed ? `program stopped: ${host?.error ?? 'error'}` : running ? `program ${host?.state === 'loop' ? 'running' : host?.state ?? ''}` : 'no program',
+      !lastPowered ? t('status_nopower') : crashed ? t('prog_stopped', { err: host?.error ?? 'error' }) : running ? t('prog_state', { state: host?.state === 'loop' ? t('prog_running') : host?.state ?? '' }) : t('prog_none'),
       ...(spec.wifi && lastPowered ? [wifiLine(hooks.net?.info(uid))] : []),
       ...bleLines(),
     ],

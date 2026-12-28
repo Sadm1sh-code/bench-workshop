@@ -2,6 +2,7 @@
 // compiles it and uploads it over USB. The window picks the matching real board for the bench's one,
 // lists the USB ports, and says plainly when a board's support (its "core") isn't installed yet:
 // installing it downloads it, so that only happens when the user clicks for it.
+import { t } from '../i18n';
 
 const inTauri = () => '__TAURI_INTERNALS__' in window;
 
@@ -147,31 +148,31 @@ export async function openRealBoard(host: RealBoardHost) {
   const want = BOARD_FQBN[b.type] ?? 'arduino:avr:uno';
   for (const [v, label] of CHOICES) fq.append(el('option', { value: v, textContent: `${label}  (${v})` }));
   if (!CHOICES.some(([v]) => v === want)) fq.append(el('option', { value: want, textContent: want }));
-  fq.append(el('option', { value: '__other', textContent: 'Other (type its FQBN)...' }));
+  fq.append(el('option', { value: '__other', textContent: t('rb_other_fqbn') }));
   fq.value = want;
-  const other = el('input', { type: 'text', placeholder: 'vendor:arch:board', className: 'rb-other', hidden: true }) as HTMLInputElement;
+  const other = el('input', { type: 'text', placeholder: t('rb_other_ph'), className: 'rb-other', hidden: true }) as HTMLInputElement;
   fq.onchange = () => { other.hidden = fq.value !== '__other'; void checkCore(); };
   const port = el('select', { className: 'rb-select' }) as HTMLSelectElement;
   const coreNote = el('div', { className: 'rb-note' });
-  const btnCompile = el('button', { textContent: 'Check it compiles' }) as HTMLButtonElement;
-  const btnUpload = el('button', { className: 'primary', textContent: 'Upload' }) as HTMLButtonElement;
-  const btnPorts = el('button', { textContent: 'Find ports', title: 'Look again for boards plugged in by USB' }) as HTMLButtonElement;
-  const baud = el('select', { className: 'rb-select rb-baud', title: 'Serial speed (what the program\'s Serial.begin says)' }) as HTMLSelectElement;
+  const btnCompile = el('button', { textContent: t('rb_compile') }) as HTMLButtonElement;
+  const btnUpload = el('button', { className: 'primary', textContent: t('rb_upload') }) as HTMLButtonElement;
+  const btnPorts = el('button', { textContent: t('rb_find_ports'), title: t('rb_find_ports_title') }) as HTMLButtonElement;
+  const baud = el('select', { className: 'rb-select rb-baud', title: t('rb_baud_title') }) as HTMLSelectElement;
   for (const x of [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600]) baud.append(el('option', { value: String(x), textContent: `${x} baud` }));
   baud.value = String(baudOf(b.source));
-  const btnWatch = el('button', { title: 'Show what the real board prints in this board\'s serial monitor (and its numbers in Plot, next to the bench\'s), until you stop it. What you type there goes to the real board too.' }) as HTMLButtonElement;
+  const btnWatch = el('button', { title: t('rb_watch_title') }) as HTMLButtonElement;
   const fqbn = () => (fq.value === '__other' ? other.value.trim() : fq.value);
   const coreOf = (f: string) => f.split(':').slice(0, 2).join(':');
 
   const win = el('div', { className: 'modal rb-window' },
     el('div', { className: 'modal-head' },
       el('div', { className: 'modal-title', textContent: `${b.name}: put it on a real board` }),
-      el('div', { className: 'modal-sub', textContent: 'Compiles the program with arduino-cli and uploads it over USB.' }),
-      el('button', { className: 'modal-x', textContent: '×', title: 'Close (Esc)', onclick: close })),
+      el('div', { className: 'modal-sub', textContent: t('rb_sub') }),
+      el('button', { className: 'modal-x', textContent: '×', title: t('ui_close_esc'), onclick: close })),
     el('div', { className: 'rb-body' },
-      el('label', { className: 'rb-row' }, el('span', { textContent: 'Real board' }), fq, other),
-      el('label', { className: 'rb-row' }, el('span', { textContent: 'USB port' }), port, btnPorts),
-      el('label', { className: 'rb-row' }, el('span', { textContent: 'Watch it live' }), baud, btnWatch),
+      el('label', { className: 'rb-row' }, el('span', { textContent: t('rb_board') }), fq, other),
+      el('label', { className: 'rb-row' }, el('span', { textContent: t('rb_port') }), port, btnPorts),
+      el('label', { className: 'rb-row' }, el('span', { textContent: t('rb_watch') }), baud, btnWatch),
       coreNote,
       out),
     el('div', { className: 'lib-foot' }, btnCompile, el('span', { style: 'flex:1' }), btnUpload));
@@ -306,7 +307,7 @@ export async function openRealBoard(host: RealBoardHost) {
       })).filter((p: any) => p.address);
     } catch { /* none */ }
     for (const p of found) port.append(el('option', { value: p.address, textContent: `${p.address}${p.board ? `  ${p.board}` : p.label ? `  (${p.label})` : ''}` }));
-    if (!found.length) port.append(el('option', { value: '', textContent: 'no USB ports: plug the board in, then Find ports' }));
+    if (!found.length) port.append(el('option', { value: '', textContent: t('rb_no_ports') }));
     // a port that says which board it is: that one
     const known = found.find((p) => p.fqbn && coreOf(p.fqbn) === coreOf(fqbn())) ?? found.find((p) => p.board);
     if (known) port.value = known.address;

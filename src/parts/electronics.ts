@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { boxMesh, cylMesh, group, headerRow, mesh } from './geo';
 import type { PartType, PinDef } from './types';
 import { breadboard } from './breadboard';
+import { t } from '../i18n';
+import {pinLabels} from './geo';
 
 const P = 0.254; // 0.1 inch pin pitch, cm
 
@@ -17,11 +19,11 @@ const LED_COLORS: Record<string, string> = { red: '#ff3b30', green: '#30d158', b
 
 export const led: PartType = {
   id: 'led',
-  name: 'LED',
-  category: 'Electronics',
-  description: 'A 5 mm LED with its resistor built in (so it can go straight on a pin). Long leg A to the + side, K to ground.',
+  name: t('part_led'),
+  category: t('cat_electronics'),
+  description: t('desc_led'),
   swatch: '#ff3b30',
-  params: [{ key: 'color', label: 'Colour', kind: 'select', options: Object.keys(LED_COLORS).map((c) => ({ value: c, label: c })) }],
+  params: [{ key: 'color', label: t('param_colour'), kind: 'select', options: Object.keys(LED_COLORS).map((c) => ({ value: c, label: c })) }],
   defaults: { color: 'red' },
   build: (p) => {
     const c = LED_COLORS[p.color] ?? '#ff3b30';
@@ -51,11 +53,11 @@ export const led: PartType = {
 
 export const button: PartType = {
   id: 'button',
-  name: 'Push button',
-  category: 'Electronics',
-  description: 'A 12 mm push button: connects its two pins while pressed. While running, click it to press it.',
+  name: t('part_button'),
+  category: t('cat_electronics'),
+  description: t('desc_button'),
   swatch: '#d9d9d9',
-  params: [{ key: 'color', label: 'Cap colour', kind: 'color' }],
+  params: [{ key: 'color', label: t('param_cap_colour'), kind: 'color' }],
   defaults: { color: '#d23b3b' },
   build: (p) => {
     const cap = cylMesh(0.38, 0.3, p.color, 0, 0.5, 0);
@@ -77,11 +79,11 @@ export const button: PartType = {
 
 export const knob: PartType = {
   id: 'knob',
-  name: 'Knob (potentiometer)',
-  category: 'Electronics',
-  description: 'A 10k potentiometer: the middle pin W gives a voltage between L and H as you turn it (slider while running). Wire L to GND, H to 3V3, W to an analog pin.',
+  name: t('part_knob'),
+  category: t('cat_electronics'),
+  description: t('desc_knob'),
   swatch: '#4a4f5a',
-  params: [{ key: 'start', label: 'Turned to (%)', kind: 'number', min: 0, max: 100, step: 1 }],
+  params: [{ key: 'start', label: t('param_knob_start'), kind: 'number', min: 0, max: 100, step: 1 }],
   defaults: { start: 50 },
   build: () => ({
     bodies: [{
@@ -96,9 +98,9 @@ export const knob: PartType = {
 
 export const drv8833: PartType = {
   id: 'drv8833',
-  name: 'Motor driver (DRV8833)',
-  category: 'Electronics',
-  description: 'Runs two DC motors from logic pins. VM = motor power (2.7-10.8 V), AIN1/AIN2 set motor A (one HIGH or PWM = turn, both LOW = stop), BIN1/BIN2 motor B.',
+  name: t('part_drv8833'),
+  category: t('cat_electronics'),
+  description: t('desc_drv8833'),
   swatch: '#7b3fa0',
   params: [],
   defaults: {},
@@ -121,11 +123,11 @@ export const drv8833: PartType = {
 
 export const l298n: PartType = {
   id: 'l298n',
-  name: 'Motor driver (L298N)',
-  category: 'Electronics',
-  description: 'The big red L298N board: two DC motors, 5-35 V on 12V. IN1/IN2 set motor A\'s direction and ENA its speed (PWM, or leave the jumper on for full speed); IN3/IN4 and ENB motor B. It loses about 2 V inside (6 V in gives a motor about 4 V). With 7 V or more on 12V, its 5V pin gives 5 V for a board.',
+  name: t('part_l298n'),
+  category: t('cat_electronics'),
+  description: t('desc_l298n'),
   swatch: '#c0392b',
-  params: [{ key: 'jumpers', label: 'ENA/ENB jumpers on (always full speed)', kind: 'bool' }],
+  params: [{ key: 'jumpers', label: t('param_l298n_jumpers'), kind: 'bool' }],
   defaults: { jumpers: false },
   build: () => {
     const w = 4.3, d = 4.3;
@@ -161,9 +163,9 @@ export const l298n: PartType = {
 
 export const hcsr04: PartType = {
   id: 'hcsr04',
-  name: 'Distance sensor (HC-SR04)',
-  category: 'Sensors',
-  description: 'Ultrasonic distance sensor, 2-400 cm, looking straight out of its "eyes". Pulse TRIG for 10 us; ECHO then stays HIGH 58 us per cm (pulseIn). Put it on a front face.',
+  name: t('part_hcsr04'),
+  category: t('cat_sensors'),
+  description: t('desc_hcsr04'),
   swatch: '#2f6fd1',
   params: [],
   defaults: {},
@@ -196,12 +198,12 @@ Object.assign(MAKER_PINS, { SDA: 20, SCL: 21, A0: 26, A1: 27, A2: 28 });
 
 export const makerBoard: PartType = {
   id: 'maker-board',
-  name: 'Maker board (programmable)',
-  category: 'Boards',
-  description: 'A microcontroller board you program in the app: 20 GPIO, 3 analog inputs, I2C, PWM on every pin, 3.3 V logic. Powered by its USB (on by default) or 6-12 V on VIN.',
+  name: t('part_maker_board'),
+  category: t('cat_boards'),
+  description: t('desc_makerboard'),
   swatch: '#1c4f9c',
   programmable: 'sketch',
-  params: [{ key: 'usb', label: 'USB cable plugged in (5 V)', kind: 'bool' }],
+  params: [{ key: 'usb', label: t('param_usb'), kind: 'bool' }],
   defaults: { usb: true },
   build: () => {
     const w = 5.2, d = 2.8;
@@ -220,6 +222,7 @@ export const makerBoard: PartType = {
           ledMesh,
           headerRow(15, P, -7 * P, 0.08, d / 2 - 0.15),
           headerRow(15, P, -7 * P, 0.08, -d / 2 + 0.15),
+          pinLabels([...rowA.map((id, i) => ({ id, x: -7 * P + i * P, z: d / 2 - 0.15 })), ...rowB.map((id, i) => ({ id, x: -7 * P + i * P, z: -d / 2 + 0.15 }))], w, d),
         ),
       }],
       joints: [],

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { boxMesh, cylMesh, group, mesh } from './geo';
 import type { ParamDef, PartType, PinDef } from './types';
+import { t } from '../i18n';
 
 export interface Chemistry {
   label: string;
@@ -19,13 +20,13 @@ export interface Chemistry {
 export const CHEM: Record<string, Chemistry> = {
   // (self-discharge: alkaline ~2 % a year, NiMH ~15 % a month (low-self-discharge ones less), lithium
   //  AA ~0.5 % a year, Li-ion / LiPo ~3 % a month, a coin cell ~1 % a year)
-  alkaline: { label: 'Alkaline', curve: (s) => 1.0 + 0.58 * Math.pow(s, 0.6), ohms: 0.15, mAh: 2500, rate: { ref: 0.025, k: 1.25 }, selfPerDay: 0.02 / 365 },
-  nimh: { label: 'NiMH rechargeable', curve: (s) => 1.0 + 0.3 * Math.pow(s, 0.25), ohms: 0.03, mAh: 2000, rate: { ref: 0.4, k: 1.05 }, selfPerDay: 0.15 / 30 },
-  lithiumAA: { label: 'Lithium (AA)', curve: (s) => 1.45 + 0.3 * Math.pow(s, 0.2), ohms: 0.1, mAh: 3000, rate: { ref: 0.1, k: 1.04 }, selfPerDay: 0.005 / 365 },
-  liion: { label: 'Li-ion', curve: (s) => 3.0 + 1.2 * Math.pow(s, 0.7), ohms: 0.04, mAh: 3000, rate: { ref: 0.6, k: 1.03 }, selfPerDay: 0.03 / 30 },
-  lipo: { label: 'LiPo', curve: (s) => 3.0 + 1.2 * Math.pow(s, 0.7), ohms: 0.015, mAh: 1000, selfPerDay: 0.03 / 30 },
-  alk9v: { label: '9 V alkaline', curve: (s) => 1.0 + 0.6 * Math.pow(s, 0.6), ohms: 0.28, mAh: 550, rate: { ref: 0.025, k: 1.3 }, selfPerDay: 0.03 / 365 }, // six small cells
-  coin: { label: 'Lithium coin', curve: (s) => 2.0 + 1.05 * Math.pow(s, 0.35), ohms: 15, mAh: 220, rate: { ref: 0.0002, k: 1.2 }, selfPerDay: 0.01 / 365 },
+  alkaline: { label: t('pow_alkaline'), curve: (s) => 1.0 + 0.58 * Math.pow(s, 0.6), ohms: 0.15, mAh: 2500, rate: { ref: 0.025, k: 1.25 }, selfPerDay: 0.02 / 365 },
+  nimh: { label: t('pow_nimh'), curve: (s) => 1.0 + 0.3 * Math.pow(s, 0.25), ohms: 0.03, mAh: 2000, rate: { ref: 0.4, k: 1.05 }, selfPerDay: 0.15 / 30 },
+  lithiumAA: { label: t('pow_lithiumAA'), curve: (s) => 1.45 + 0.3 * Math.pow(s, 0.2), ohms: 0.1, mAh: 3000, rate: { ref: 0.1, k: 1.04 }, selfPerDay: 0.005 / 365 },
+  liion: { label: t('pow_liion'), curve: (s) => 3.0 + 1.2 * Math.pow(s, 0.7), ohms: 0.04, mAh: 3000, rate: { ref: 0.6, k: 1.03 }, selfPerDay: 0.03 / 30 },
+  lipo: { label: t('pow_lipo'), curve: (s) => 3.0 + 1.2 * Math.pow(s, 0.7), ohms: 0.015, mAh: 1000, selfPerDay: 0.03 / 30 },
+  alk9v: { label: t('pow_alk9v'), curve: (s) => 1.0 + 0.6 * Math.pow(s, 0.6), ohms: 0.28, mAh: 550, rate: { ref: 0.025, k: 1.3 }, selfPerDay: 0.03 / 365 }, // six small cells
+  coin: { label: t('pow_coin'), curve: (s) => 2.0 + 1.05 * Math.pow(s, 0.35), ohms: 15, mAh: 220, rate: { ref: 0.0002, k: 1.2 }, selfPerDay: 0.01 / 365 },
 };
 /** which chemistry a battery part is (null: not a battery) */
 export function chemistryOf(type: string, params: Record<string, any>): Chemistry | null {
@@ -40,7 +41,7 @@ export function afterShelf(chem: Chemistry, charge: number, days: number) {
 /** what fraction of its rated capacity a cell gives at this current */
 export const rateFactor = (ch: Chemistry, amps: number) => (ch.rate && amps > ch.rate.ref ? Math.pow(ch.rate.ref / amps, ch.rate.k - 1) : 1);
 
-const charge: ParamDef = { key: 'charge', label: 'Charge at the start', kind: 'number', min: 0, max: 100, step: 5, unit: '%' };
+const charge: ParamDef = { key: 'charge', label: t('param_charge'), kind: 'number', min: 0, max: 100, step: 5, unit: '%' };
 const leads = (x: number, y: number, z: number, gap = 0.6): PinDef[] => [
   { id: '+', label: '+ (red)', body: 'body', pos: [x, y, z + gap], kind: 'vout' },
   { id: '-', label: '- (black)', body: 'body', pos: [x, y, z - gap], kind: 'gnd' },
@@ -54,13 +55,13 @@ const body = (mass: number, w: number, h: number, d: number, visual: THREE.Objec
 /** AA cells in a holder: 1-8 of them, alkaline / NiMH / lithium. (Its id stays battery-4aa: older projects.) */
 export const aaPack: PartType = {
   id: 'battery-4aa',
-  name: 'AA battery pack',
-  category: 'Power',
-  description: 'AA cells in a holder, in series: 1.5 V each (alkaline), 1.2 V (NiMH rechargeable) or 1.7 V (lithium). 4 alkaline = 6 V. About 2500 mAh; they sag a little under heavy loads and drop as they drain.',
+  name: t('part_aapack'),
+  category: t('cat_power'),
+  description: t('desc_aapack'),
   swatch: '#4a8f3c',
   params: [
-    { key: 'count', label: 'Cells', kind: 'select', options: ['1', '2', '3', '4', '6', '8'].map((n) => ({ value: n, label: `${n} x AA` })) },
-    { key: 'cells', label: 'Type', kind: 'select', options: [{ value: 'alkaline', label: 'Alkaline (1.5 V each)' }, { value: 'nimh', label: 'NiMH rechargeable (1.2 V each)' }, { value: 'lithiumAA', label: 'Lithium (1.7 V each)' }] },
+    { key: 'count', label: t('param_cells'), kind: 'select', options: ['1', '2', '3', '4', '6', '8'].map((n) => ({ value: n, label: `${n} x AA` })) },
+    { key: 'cells', label: t('param_bat_type'), kind: 'select', options: [{ value: 'alkaline', label: t('pow_alkaline') + ' (1.5 V)' }, { value: 'nimh', label: t('pow_nimh') + ' (1.2 V)' }, { value: 'lithiumAA', label: t('pow_lithiumAA') + ' (1.7 V)' }] },
     charge,
   ],
   defaults: { count: '4', cells: 'alkaline', charge: 100 },
@@ -82,9 +83,9 @@ export const aaPack: PartType = {
 
 export const nineVolt: PartType = {
   id: 'battery-9v',
-  name: '9 V battery',
-  category: 'Power',
-  description: 'The rectangular 9 V battery with a snap clip. Only ~550 mAh and about 1.7 ohm inside: fine for small boards, sensors and LEDs, but its voltage collapses under motors.',
+  name: t('part_9v'),
+  category: t('cat_power'),
+  description: t('desc_9v'),
   swatch: '#d9a02a',
   params: [charge],
   defaults: { charge: 100 },
@@ -97,9 +98,9 @@ export const nineVolt: PartType = {
 
 export const coinCell: PartType = {
   id: 'battery-cr2032',
-  name: 'Coin cell (CR2032)',
-  category: 'Power',
-  description: 'A 3 V lithium coin cell in a holder. 220 mAh, but about 15 ohm inside: a few milliamps at most. Good for a tiny sensor or one LED, hopeless for motors (its voltage collapses).',
+  name: t('part_coin'),
+  category: t('cat_power'),
+  description: t('desc_coin'),
   swatch: '#c8ccd2',
   params: [charge],
   defaults: { charge: 100 },
@@ -112,11 +113,11 @@ export const coinCell: PartType = {
 
 export const liionCells: PartType = {
   id: 'battery-18650',
-  name: 'Li-ion 18650 cells',
-  category: 'Power',
-  description: '18650 lithium-ion cells (3.0-4.2 V each, 3.7 V nominal, ~3000 mAh) in a holder, 1 or 2 in series (2 = 7.4 V). They can deliver many amps. Real ones need a protection board and must never be drained flat.',
+  name: t('part_18650'),
+  category: t('cat_power'),
+  description: t('desc_18650'),
   swatch: '#3a6fd8',
-  params: [{ key: 'count', label: 'Cells in series', kind: 'select', options: [{ value: '1', label: '1 (3.7 V)' }, { value: '2', label: '2 (7.4 V)' }] }, charge],
+  params: [{ key: 'count', label: t('param_cells_series'), kind: 'select', options: [{ value: '1', label: '1 (3.7 V)' }, { value: '2', label: '2 (7.4 V)' }] }, charge],
   defaults: { count: '1', charge: 100 },
   build: (p) => {
     const n = Number(p.count) || 1, w = 2.2 * n + 0.2;
@@ -131,13 +132,13 @@ export const liionCells: PartType = {
 
 export const lipoPack: PartType = {
   id: 'battery-lipo',
-  name: 'LiPo pack',
-  category: 'Power',
-  description: 'A flat lithium-polymer pack, 1S-4S (3.7 V per cell, 4.2 V full), any capacity. Very low resistance: drives motors well. Check the voltage against your parts: a 3S pack (12.6 V full) burns 5 V modules.',
+  name: t('part_lipo'),
+  category: t('cat_power'),
+  description: t('desc_lipo'),
   swatch: '#7a3fbf',
   params: [
-    { key: 'cells', label: 'Cells (S)', kind: 'select', options: [1, 2, 3, 4].map((s) => ({ value: String(s), label: `${s}S (${(3.7 * s).toFixed(1)} V)` })) },
-    { key: 'mAh', label: 'Capacity', kind: 'number', min: 100, max: 10000, step: 100, unit: 'mAh' },
+    { key: 'cells', label: t('param_lipo_cells'), kind: 'select', options: [1, 2, 3, 4].map((s) => ({ value: String(s), label: `${s}S (${(3.7 * s).toFixed(1)} V)` })) },
+    { key: 'mAh', label: t('param_capacity'), kind: 'number', min: 100, max: 10000, step: 100, unit: 'mAh' },
     charge,
   ],
   defaults: { cells: '2', mAh: 1500, charge: 100 },
@@ -154,9 +155,9 @@ export const lipoPack: PartType = {
 
 export const powerBank: PartType = {
   id: 'power-bank',
-  name: 'USB power bank',
-  category: 'Power',
-  description: 'A USB power bank: a steady 5 V up to 2.1 A, 10000 mAh (at 3.7 V inside). Draw more than 2.1 A and it switches itself off, as real ones do.',
+  name: t('part_powerbank'),
+  category: t('cat_power'),
+  description: t('desc_powerbank'),
   swatch: '#2b2d33',
   params: [charge],
   defaults: { charge: 100 },
@@ -173,13 +174,13 @@ export const powerBank: PartType = {
 
 export const benchSupply: PartType = {
   id: 'bench-supply',
-  name: 'Bench power supply',
-  category: 'Power',
-  description: 'A lab power supply: set any voltage (0-30 V) and a current limit. Draw more than the limit and it lowers its voltage to hold the current there (constant current), as real ones do, and shows CC.',
+  name: t('part_benchsupply'),
+  category: t('cat_power'),
+  description: t('desc_benchsupply'),
   swatch: '#3a3d44',
   params: [
-    { key: 'volts', label: 'Voltage', kind: 'number', min: 0, max: 30, step: 0.1, unit: 'V' },
-    { key: 'amps', label: 'Current limit', kind: 'number', min: 0.01, max: 5, step: 0.01, unit: 'A' },
+    { key: 'volts', label: t('param_voltage'), kind: 'number', min: 0, max: 30, step: 0.1, unit: 'V' },
+    { key: 'amps', label: t('param_amp_limit'), kind: 'number', min: 0.01, max: 5, step: 0.01, unit: 'A' },
   ],
   defaults: { volts: 5, amps: 1 },
   build: () => {

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { boxMesh, cylMesh, group, mesh } from './geo';
 import type { ColliderDef, PartType } from './types';
 import { libraryMaterials, MIXTURES, SUBSTANCES, type Mixture, type Reaction, type Substance } from '../materials';
+import { t } from '../i18n';
 
 /** what the Water part can be made of (libraries add to this list: lib/store.ts) */
 export const materialChoices: { value: string; label: string; color: string; lib?: string }[] = [
@@ -43,15 +44,15 @@ function ring(R: number, t: number, y0: number, y1: number, n: number, friction?
 export function HEAT_PARTS(MATERIALS: Record<string, { label: string; density: number }>, materialOptions: { value: string; label: string }[]): PartType[] {
   const hotplate: PartType = {
     id: 'hotplate',
-    name: 'Hot plate',
-    category: 'Heat',
+    name: t('part_hotplate'),
+    category: t('cat_heat'),
     description: 'An electric hot plate: a cast-iron plate on a steel case, with a thermostat. Stand a pot, a cup or a crucible on it. It heats up at its power (a 1000 W plate takes minutes to reach 300 C, unless it starts hot) and holds its setting. What stands on it warms through where they touch; water in a pot boils at 100 C.',
     swatch: '#3b3e44',
     params: [
-      { key: 'set', label: 'Thermostat', kind: 'number', min: 30, max: 500, step: 5, unit: 'C' },
-      { key: 'power', label: 'Power', kind: 'number', min: 100, max: 3000, step: 50, unit: 'W' },
-      { key: 'hot', label: 'Starts hot (heated before the run)', kind: 'bool' },
-      { key: 'dia', label: 'Plate diameter', kind: 'number', min: 8, max: 30, step: 0.5, unit: 'cm' },
+      { key: 'set', label: t('param_thermostat'), kind: 'number', min: 30, max: 500, step: 5, unit: 'C' },
+      { key: 'power', label: t('param_power'), kind: 'number', min: 100, max: 3000, step: 50, unit: 'W' },
+      { key: 'hot', label: t('param_hot'), kind: 'bool' },
+      { key: 'dia', label: t('param_dia'), kind: 'number', min: 8, max: 30, step: 0.5, unit: 'cm' },
     ],
     defaults: { set: 250, power: 1000, hot: true, dia: 15 },
     build: (p) => {
@@ -74,16 +75,16 @@ export function HEAT_PARTS(MATERIALS: Record<string, { label: string; density: n
 
   const furnace: PartType = {
     id: 'furnace',
-    name: 'Furnace (crucible furnace)',
-    category: 'Heat',
+    name: t('part_furnace'),
+    category: t('cat_heat'),
     description: 'A small electric crucible furnace: a thick fire-brick lining round a round chamber, open at the top. Put a crucible in it (a Cup made of clay-graphite) with metal in it. Its glowing lining heats what is inside by radiation, up to 1600 C: enough for aluminium (660), brass (about 950), copper (1085), even sand with soda ash into glass. Glue it to a servo horn to tip it and pour.',
     swatch: '#6b3a2a',
     params: [
-      { key: 'set', label: 'Thermostat', kind: 'number', min: 100, max: 1600, step: 10, unit: 'C' },
-      { key: 'power', label: 'Power', kind: 'number', min: 500, max: 10000, step: 100, unit: 'W' },
-      { key: 'hot', label: 'Starts hot (heated before the run)', kind: 'bool' },
-      { key: 'r', label: 'Chamber radius', kind: 'number', min: 3, max: 20, step: 0.5, unit: 'cm' },
-      { key: 'depth', label: 'Chamber depth', kind: 'number', min: 4, max: 40, step: 0.5, unit: 'cm' },
+      { key: 'set', label: t('param_thermostat'), kind: 'number', min: 100, max: 1600, step: 10, unit: 'C' },
+      { key: 'power', label: t('param_power'), kind: 'number', min: 500, max: 10000, step: 100, unit: 'W' },
+      { key: 'hot', label: t('param_hot'), kind: 'bool' },
+      { key: 'r', label: t('param_chamber_r'), kind: 'number', min: 3, max: 20, step: 0.5, unit: 'cm' },
+      { key: 'depth', label: t('param_chamber_depth'), kind: 'number', min: 4, max: 40, step: 0.5, unit: 'cm' },
     ],
     defaults: { set: 1150, power: 3000, hot: true, r: 6, depth: 14 },
     build: (p) => {
@@ -106,17 +107,17 @@ export function HEAT_PARTS(MATERIALS: Record<string, { label: string; density: n
 
   const tray: PartType = {
     id: 'tray',
-    name: 'Tray or mould',
-    category: 'Heat',
+    name: t('part_tray'),
+    category: t('cat_heat'),
     description: 'An open box: a floor and four walls. A baking tray, an ice tray, or an ingot mould: pour molten metal in it and wait, and once it has frozen right through it is a solid piece you can tip out and pick up. Steel moulds take the heat out fast; a ceramic one slowly.',
     swatch: '#7d8590',
     params: [
-      { key: 'w', label: 'Width (outside)', kind: 'number', min: 1, max: 60, step: 0.1, unit: 'cm' },
-      { key: 'd', label: 'Depth (outside)', kind: 'number', min: 1, max: 60, step: 0.1, unit: 'cm' },
+      { key: 'w', label: t('param_w_out'), kind: 'number', min: 1, max: 60, step: 0.1, unit: 'cm' },
+      { key: 'd', label: t('param_d_out'), kind: 'number', min: 1, max: 60, step: 0.1, unit: 'cm' },
       { key: 'h', label: 'Height', kind: 'number', min: 0.5, max: 30, step: 0.1, unit: 'cm' },
-      { key: 't', label: 'Wall', kind: 'number', min: 0.1, max: 3, step: 0.05, unit: 'cm' },
-      { key: 'material', label: 'Material', kind: 'select', options: materialOptions },
-      { key: 'color', label: 'Colour', kind: 'color' },
+      { key: 't', label: t('param_wall'), kind: 'number', min: 0.1, max: 3, step: 0.05, unit: 'cm' },
+      { key: 'material', label: t('param_material'), kind: 'select', options: materialOptions },
+      { key: 'color', label: t('param_colour'), kind: 'color' },
     ],
     defaults: { w: 10, d: 4, h: 3, t: 0.5, material: 'steel', color: '#7d8590' },
     build: (p) => {
@@ -140,13 +141,13 @@ export function HEAT_PARTS(MATERIALS: Record<string, { label: string; density: n
 
   const igniter: PartType = {
     id: 'igniter',
-    name: 'Igniter (hot wire)',
-    category: 'Heat',
+    name: t('part_igniter'),
+    category: t('cat_heat'),
     description: 'An electric igniter, like the ones that light model rockets: a hot wire on a little ceramic plug. When it fires its tip glows and sets alight what burns within its reach (black powder). Fire it with its Fire button in the run panel, with 2.5 V or more across its + and - pins (a battery and a push button, or a pin of a board through a transistor), or set it to fire by itself some seconds into the run. Glue it in the breech of a cannon, its tip in the powder.',
     swatch: '#c8743a',
     params: [
-      { key: 'delay', label: 'Fires by itself after (0: only when fired)', kind: 'number', min: 0, max: 120, step: 0.5, unit: 's' },
-      { key: 'reach', label: 'Reach of its tip', kind: 'number', min: 0.5, max: 5, step: 0.1, unit: 'cm' },
+      { key: 'delay', label: t('param_fire_delay'), kind: 'number', min: 0, max: 120, step: 0.5, unit: 's' },
+      { key: 'reach', label: t('param_tip_reach'), kind: 'number', min: 0.5, max: 5, step: 0.1, unit: 'cm' },
     ],
     defaults: { delay: 0, reach: 1.5 },
     build: (p) => {

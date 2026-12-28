@@ -14,13 +14,14 @@ import { kicks } from './kicks';
 import type { Group, JointRec, Member, Sim } from './sim';
 import { STEP } from './sim';
 import type { PartView } from './views';
+import { t } from './i18n';
 
 /** How strong the glue is: MPa (N per mm2) over the glued area. */
 export const GLUES: Record<string, { name: string; mpa: number; note: string }> = {
-  hot: { name: 'Hot glue', mpa: 1, note: 'lets go under a hard knock or a strong servo' },
-  super: { name: 'Superglue', mpa: 5, note: 'strong when pulled, but a hard knock can still break it' },
-  strong: { name: 'Epoxy / screwed', mpa: 15, note: 'takes a lot (the default)' },
-  none: { name: 'Unbreakable', mpa: Infinity, note: 'never lets go (the old way)' },
+  hot: { name: t('glue_hot'), mpa: 1, note: t('glue_hot_note') },
+  super: { name: t('glue_super'), mpa: 5, note: t('glue_super_note') },
+  strong: { name: t('glue_strong'), mpa: 15, note: t('glue_strong_note') },
+  none: { name: t('glue_none'), mpa: Infinity, note: t('glue_none_note') },
 };
 export const DEFAULT_GLUE = 'strong';
 

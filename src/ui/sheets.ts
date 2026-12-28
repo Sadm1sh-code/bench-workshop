@@ -7,6 +7,7 @@ import { plugged, type Project } from '../project';
 import { breadboardContacts } from '../parts/breadboard';
 import type { Stage } from '../stage';
 import type { PartView } from '../views';
+import { t } from '../i18n';
 
 export interface SheetHost {
   project(): Project;
@@ -41,16 +42,16 @@ export function partsList(host: SheetHost) {
   const p = host.project();
   const rows = new Map<string, { name: string; type: string; count: number; each: number | null; grams: number; from: string }>();
   for (const inst of p.parts) {
-    const t = host.typeOf(inst.type);
+    const pt = host.typeOf(inst.type);
     const v = host.views().get(inst.uid);
     const grams = v ? v.build.bodies.reduce((s, b) => s + b.mass, 0) : 0;
     // (things you make: one row each, with its size; bought parts: counted)
     const made = MADE.has(inst.type);
     const key = made ? `${inst.type}:${JSON.stringify(inst.params)}` : inst.type;
     const r = rows.get(key) ?? {
-      name: made ? `${t?.name ?? inst.type} ${['w', 'h', 'd', 'r', 'length'].filter((k) => inst.params[k] !== undefined).map((k) => inst.params[k]).join(' x ')} cm (${inst.params.material ?? 'make it'})` : t?.name ?? inst.type,
+      name: made ? `${pt?.name ?? inst.type} ${['w', 'h', 'd', 'r', 'length'].filter((k) => inst.params[k] !== undefined).map((k) => inst.params[k]).join(' x ')} cm (${inst.params.material ?? t('sh_make_it')})` : pt?.name ?? inst.type,
       type: inst.type, count: 0, each: made ? 0 : PRICE[inst.type] ?? null, grams: 0,
-      from: inst.type.includes('/') ? `library ${inst.type.split('/')[0]}` : made ? 'make it' : 'shop',
+      from: inst.type.includes('/') ? t('sh_library', { id: inst.type.split('/')[0] }) : made ? t('sh_make_it') : t('sh_shop'),
     };
     r.count++;
     r.grams += grams;
@@ -142,46 +143,46 @@ export function openSheets(host: SheetHost, tab: 'parts' | 'wiring' = 'parts') {
   const nets = connections(host);
   const p = host.project();
   const partsHtml = () => {
-    const t = el('table', { className: 'sheet-table' },
-      el('tr', {}, ...['How many', 'Part', 'From', 'Each', 'Weight'].map((h) => el('th', { textContent: h }))),
-      ...bom.list.map((r) => el('tr', {}, el('td', { textContent: String(r.count) }), el('td', { textContent: r.name }), el('td', { textContent: r.from }), el('td', { textContent: r.each === null ? '?' : r.each ? money(r.each) : '-' }), el('td', { textContent: `${r.grams.toFixed(0)} g` }))),
-      el('tr', {}, el('td', { textContent: String(bom.wires) }), el('td', { textContent: `jumper wires (${bom.wireCm.toFixed(0)} cm in all)` }), el('td', { textContent: 'shop' }), el('td', { textContent: money(0.05) }), el('td', { textContent: '' })));
-    return el('div', {}, t, el('div', { className: 'sheet-note', textContent: `About ${money(bom.total)} to buy${bom.unknown ? ` (plus ${bom.unknown} part kinds with no price here)` : ''}; ${(bom.grams / 1000).toFixed(2)} kg in all. Prices are rough: shops differ.` }));
+    const tbl = el('table', { className: 'sheet-table' },
+      el('tr', {}, ...[t('sh_how_many'), t('sh_part'), t('sh_from'), t('sh_each'), t('sh_weight')].map((h) => el('th', { textContent: h }))),
+      ...bom.list.map((r) => el('tr', {}, el('td', { textContent: String(r.count) }), el('td', { textContent: r.name }), el('td', { textContent: r.from }), el('td', { textContent: r.each === null ? '?' : r.each ? money(r.each) : '-' }), el('td', { textContent: `${r.grams.toFixed(0)} ${t('sh_unit_g')}` }))),
+      el('tr', {}, el('td', { textContent: String(bom.wires) }), el('td', { textContent: t('sh_jumpers', { cm: bom.wireCm.toFixed(0) }) }), el('td', { textContent: t('sh_shop') }), el('td', { textContent: money(0.05) }), el('td', { textContent: '' })));
+    return el('div', {}, tbl, el('div', { className: 'sheet-note', textContent: t('sh_total', { cost: money(bom.total), n: bom.unknown, s: bom.unknown === 1 ? '' : 's', kg: (bom.grams / 1000).toFixed(2) }) }));
   };
   const wiringHtml = () => {
     const img = topView(host);
     return el('div', {},
-      img ? el('img', { src: img, className: 'sheet-img', alt: 'The build from above' }) : el('div', { textContent: 'Nothing on the bench.' }),
-      el('h3', { textContent: `Connections (${nets.length})` }),
+      img ? el('img', { src: img, className: 'sheet-img', alt: t('sh_img_alt') }) : el('div', { textContent: t('sh_empty') }),
+      el('h3', { textContent: t('sh_connections', { n: nets.length }) }),
       el('ol', { className: 'sheet-nets' }, ...nets.map((n) => el('li', { textContent: n.join('  ↔  ') }))),
-      el('h3', { textContent: `Wires (${p.wires.length})` }),
+      el('h3', { textContent: t('sh_wires_n', { n: p.wires.length }) }),
       el('table', { className: 'sheet-table' },
-        el('tr', {}, ...['From', 'To', 'Length'].map((h) => el('th', { textContent: h }))),
-        ...p.wires.map((w) => el('tr', {}, el('td', { textContent: `${p.parts.find((x) => x.uid === w.a.uid)?.name} ${w.a.pin}` }), el('td', { textContent: `${p.parts.find((x) => x.uid === w.b.uid)?.name} ${w.b.pin}` }), el('td', { textContent: `${(w.length ?? 10).toFixed(1)} cm` })))));
+        el('tr', {}, ...[t('sh_from'), t('sh_to'), t('sh_length')].map((h) => el('th', { textContent: h }))),
+        ...p.wires.map((w) => el('tr', {}, el('td', { textContent: `${p.parts.find((x) => x.uid === w.a.uid)?.name} ${w.a.pin}` }), el('td', { textContent: `${p.parts.find((x) => x.uid === w.b.uid)?.name} ${w.b.pin}` }), el('td', { textContent: `${(w.length ?? 10).toFixed(1)} ${t('sh_unit_cm')}` })))));
   };
   let current = tab;
   const show = () => {
     body.replaceChildren(current === 'parts' ? partsHtml() : wiringHtml());
     tabs.forEach((b) => b.classList.toggle('active', b.dataset.t === current));
   };
-  const tabs = (['parts', 'wiring'] as const).map((t) => { const b = el('button', { className: 'tab', textContent: t === 'parts' ? 'Parts list' : 'Wiring sheet', onclick: () => { current = t; show(); } }); b.dataset.t = t; return b; });
+  const tabs = (['parts', 'wiring'] as const).map((tab) => { const b = el('button', { className: 'tab', textContent: tab === 'parts' ? t('sh_parts') : t('sh_wiring'), onclick: () => { current = tab; show(); } }); b.dataset.t = tab; return b; });
   const csv = () => current === 'parts'
     ? ['count,part,from,each_usd,grams', ...bom.list.map((r) => `${r.count},"${r.name.replace(/"/g, '""')}",${r.from},${r.each ?? ''},${r.grams.toFixed(0)}`), `${bom.wires},jumper wires,shop,0.05,`].join('\n')
     : ['from,to,length_cm', ...p.wires.map((w) => `"${p.parts.find((x) => x.uid === w.a.uid)?.name} ${w.a.pin}","${p.parts.find((x) => x.uid === w.b.uid)?.name} ${w.b.pin}",${(w.length ?? 10).toFixed(1)}`)].join('\n');
   const win = el('div', { className: 'modal sheet-window' },
     el('div', { className: 'modal-head' },
-      el('div', { className: 'modal-title', textContent: `${p.name}: for the real thing` }),
-      el('div', { className: 'modal-sub', textContent: 'What to buy, and how it is wired.' }),
-      el('button', { className: 'modal-x', textContent: '×', title: 'Close (Esc)', onclick: close })),
+      el('div', { className: 'modal-title', textContent: t('sh_title', { name: p.name || t('sh_untitled') }) }),
+      el('div', { className: 'modal-sub', textContent: t('sh_sub') }),
+      el('button', { className: 'modal-x', textContent: '×', title: t('ui_close_esc'), onclick: close })),
     el('div', { className: 'lib-tabs' }, ...tabs),
     body,
     el('div', { className: 'lib-foot' },
-      el('button', { textContent: 'Copy', title: 'Copy it as text (spreadsheet-ready)', onclick: async () => { await navigator.clipboard.writeText(csv()); host.log('copied'); } }),
-      el('button', { textContent: 'Save as CSV...', onclick: async () => { const { saveText } = await import('../files'); const path = await saveText(`${p.name || 'bench'} ${current === 'parts' ? 'parts' : 'wiring'}.csv`, csv()); if (path) host.log(`saved ${path}`); } }),
+      el('button', { textContent: t('sh_copy'), title: t('sh_copy_title'), onclick: async () => { await navigator.clipboard.writeText(csv()); host.log(t('sh_copied')); } }),
+      el('button', { textContent: t('sh_save_csv'), onclick: async () => { const { saveText } = await import('../files'); const path = await saveText(`${p.name || 'bench'} ${current === 'parts' ? t('sh_parts') : t('sh_wiring')}.csv`, csv()); if (path) host.log(t('sh_saved', { path })); } }),
       el('span', { style: 'flex:1' }),
-      el('button', { textContent: 'Print...', title: 'Print it (or save it as a PDF)', onclick: () => {
+      el('button', { textContent: t('sh_print'), title: t('sh_print_title'), onclick: () => {
         const w = window.open('', '_blank', 'width=900,height=1000');
-        if (!w) return host.log('the print window was blocked', 'warn');
+        if (!w) return host.log(t('sh_print_blocked'), 'warn');
         w.document.write(`<!doctype html><title>${p.name}</title><style>body{font:13px sans-serif;margin:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}img{max-width:100%;border:1px solid #ccc}</style><h2>${p.name}</h2>${body.innerHTML}`);
         w.document.close();
         w.focus();

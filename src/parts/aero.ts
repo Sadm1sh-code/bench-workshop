@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { boxMesh, cylMesh, group, mesh } from './geo';
 import type { PartType, PinDef } from './types';
+import { t } from '../i18n';
 
 /** A propeller: two blades, and a faint disc shown instead of them once it spins fast. */
 function propeller(diameterCm: number, color: string) {
@@ -24,16 +25,16 @@ function propeller(diameterCm: number, color: string) {
 
 export const brushlessMotor: PartType = {
   id: 'brushless-prop',
-  name: 'Brushless motor + propeller',
-  category: 'Motion',
-  description: 'A drone motor with its propeller: it blows air out of its bottom and pulls along its shaft (away from the face you put it on). Wire its three phase wires (A, B, C) to an ESC, and give the ESC a servo signal: low to arm it, then more for more thrust. A 2300 KV motor with a 5 inch prop on 4S (14.8 V) pulls about 650 g. Wired A-A, B-B, C-C it turns clockwise (seen from above); swap any two wires and it turns counter-clockwise: its propeller must be made for the way it turns. Its spin twists the frame the other way, so a quadcopter has two of each (CW props on straight-wired motors, CCW props on swapped ones).',
+  name: t('part_brushless'),
+  category: t('cat_motion'),
+  description: t('desc_brushless'),
   swatch: '#d64545',
   params: [
-    { key: 'kv', label: 'Motor KV (rpm per volt)', kind: 'number', min: 300, max: 6000, step: 50 },
-    { key: 'prop', label: 'Propeller diameter', kind: 'number', min: 1.5, max: 15, step: 0.5, unit: 'inch' },
-    { key: 'pitch', label: 'Propeller pitch', kind: 'number', min: 1, max: 10, step: 0.1, unit: 'inch' },
-    { key: 'spin', label: 'Propeller made for', kind: 'select', options: [{ value: 'cw', label: 'clockwise (seen from above)' }, { value: 'ccw', label: 'counter-clockwise' }] },
-    { key: 'color', label: 'Propeller colour', kind: 'color' },
+    { key: 'kv', label: t('param_kv'), kind: 'number', min: 300, max: 6000, step: 50 },
+    { key: 'prop', label: t('param_prop_dia'), kind: 'number', min: 1.5, max: 15, step: 0.5, unit: 'inch' },
+    { key: 'pitch', label: t('param_prop_pitch'), kind: 'number', min: 1, max: 10, step: 0.1, unit: 'inch' },
+    { key: 'spin', label: t('param_prop_spin'), kind: 'select', options: [{ value: 'cw', label: t('param_spin_cw') }, { value: 'ccw', label: t('param_spin_ccw') }] },
+    { key: 'color', label: t('param_prop_colour'), kind: 'color' },
   ],
   defaults: { kv: 2300, prop: 5, pitch: 4.3, spin: 'cw', color: '#d64545' },
   build: (p) => {
@@ -66,11 +67,11 @@ export const brushlessMotor: PartType = {
 
 export const esc: PartType = {
   id: 'esc',
-  name: 'ESC (brushless speed controller)',
-  category: 'Electronics',
-  description: 'Drives a brushless motor from a battery (2S-6S, 7-26 V on BAT+ / BAT-), by the servo signal on SIG (Servo.writeMicroseconds: 1000 = stop, 2000 = full). On power-up it waits for a low signal (1000 us) to arm; with no signal for half a second it stops (failsafe). Its 5V pin powers a board (the BEC, 5 V up to 2 A). Wire A, B, C to the motor\'s A, B, C (two swapped = it turns the other way).',
+  name: t('part_esc'),
+  category: t('cat_electronics'),
+  description: t('desc_esc'),
   swatch: '#2a2c31',
-  params: [{ key: 'amps', label: 'Rated current', kind: 'select', options: [{ value: '20', label: '20 A' }, { value: '30', label: '30 A' }, { value: '45', label: '45 A' }] }],
+  params: [{ key: 'amps', label: t('param_esc_amps'), kind: 'select', options: [{ value: '20', label: '20 A' }, { value: '30', label: '30 A' }, { value: '45', label: '45 A' }] }],
   defaults: { amps: '30' },
   build: () => {
     const w = 2.4, d = 4.2;

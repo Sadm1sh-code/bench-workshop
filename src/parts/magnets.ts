@@ -5,17 +5,18 @@
 import * as THREE from 'three';
 import { boxMesh, cylMesh, group, mesh } from './geo';
 import type { MagnetDef, PartType, V3 } from './types';
+import { t } from '../i18n';
 
 const MU0 = 4e-7 * Math.PI;
 /** remanence, T */
 const GRADES: Record<string, { label: string; br: number; density: number }> = {
-  N35: { label: 'Neodymium N35', br: 1.18, density: 7.5 },
-  N42: { label: 'Neodymium N42', br: 1.3, density: 7.5 },
-  N52: { label: 'Neodymium N52', br: 1.44, density: 7.5 },
-  ferrite: { label: 'Ferrite (ceramic)', br: 0.39, density: 4.9 },
+  N35: { label: t('mag_grade_n35'), br: 1.18, density: 7.5 },
+  N42: { label: t('mag_grade_n42'), br: 1.3, density: 7.5 },
+  N52: { label: t('mag_grade_n52'), br: 1.44, density: 7.5 },
+  ferrite: { label: t('mag_grade_ferrite'), br: 0.39, density: 4.9 },
 };
-const gradeParam = { key: 'grade', label: 'Grade', kind: 'select' as const, options: Object.entries(GRADES).map(([value, g]) => ({ value, label: `${g.label} (${g.br} T)` })) };
-const northParam = { key: 'north', label: 'North pole', kind: 'select' as const, options: [{ value: 'out', label: 'Away from where it sits' }, { value: 'in', label: 'Toward where it sits' }] };
+const gradeParam = { key: 'grade', label: t('mag_grade'), kind: 'select' as const, options: Object.entries(GRADES).map(([value, g]) => ({ value, label: `${g.label} (${g.br} T)` })) };
+const northParam = { key: 'north', label: t('mag_north'), kind: 'select' as const, options: [{ value: 'out', label: t('mag_north_out') }, { value: 'in', label: t('mag_north_in') }] };
 
 /** a magnet magnetised through `t` (cm), with a face of `area` (cm^2) */
 export function magnetOf(grade: string, area: number, t: number, at: V3, axis: V3): MagnetDef {
@@ -30,8 +31,8 @@ const nickel = { metalness: 0.85, roughness: 0.3 };
 
 const disc: PartType = {
   id: 'magnet-disc',
-  name: 'Disc magnet',
-  category: 'Magnets',
+  name: t('part_mag_disc'),
+  category: t('cat_magnets'),
   description: 'A neodymium (or ferrite) disc magnet, magnetised through its thickness. Magnets pull or push each other (north to south pulls, like to like pushes) and turn to line up; they pick up steel (steel blocks, plates, rods, balls, and library parts marked steel). Its pull comes from its size and grade: an N42 10 x 3 mm disc holds about 15 N on a thick steel plate, much less on a paper clip or across a gap. The red face is its north pole.',
   swatch: '#c9ccd2',
   params: [
@@ -65,8 +66,8 @@ const disc: PartType = {
 
 const blockMagnet: PartType = {
   id: 'magnet-block',
-  name: 'Block magnet',
-  category: 'Magnets',
+  name: t('part_mag_block'),
+  category: t('cat_magnets'),
   description: 'A neodymium (or ferrite) block magnet, magnetised through its thickness (the side standing up from where it sits). An N42 20 x 10 x 5 mm block holds about 38 N on a thick steel plate. The red face is its north pole.',
   swatch: '#b9bdc4',
   params: [
@@ -98,8 +99,8 @@ const blockMagnet: PartType = {
 
 const bar: PartType = {
   id: 'magnet-bar',
-  name: 'Bar magnet',
-  category: 'Magnets',
+  name: t('part_mag_bar'),
+  category: t('cat_magnets'),
   description: 'The school bar magnet: ferrite, magnetised along its length, its north end red and its south end blue. Weaker than neodymium for its size (a 6 cm one holds about 8 N on steel), and its poles are at its ends.',
   swatch: '#d0393b',
   params: [

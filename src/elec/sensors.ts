@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { PartView } from '../views';
 import type { Circuit, Device, I2CChip, Packet } from './circuit';
 import { name } from './devices';
+import { t } from '../i18n';
 
 export const ROOM_C = 22;
 
@@ -13,7 +14,7 @@ function tempOf(c: Circuit, uid: string | null) {
   const inst = c.devices.find((x) => x.view.inst.uid === uid)?.view.inst;
   return inst?.type === 'warm-object' ? Number(inst.params.temp ?? ROOM_C) : ROOM_C;
 }
-export const warmObjectDevice = (v: PartView): Device => ({ view: v, status: () => [`${Number(v.inst.params.temp ?? ROOM_C).toFixed(0)} C`] });
+export const warmObjectDevice = (v: PartView): Device => ({ view: v, status: () => [t('status_temp_c', { t: Number(v.inst.params.temp ?? ROOM_C).toFixed(0) })] });
 
 /** The AMG8833's registers: pixels at 0x80-0xFF (12-bit, 0.25 C a step, low byte first), its own
  *  thermistor at 0x0E (12-bit sign and size, 0.0625 C a step), power control at 0x00. */
@@ -97,7 +98,7 @@ export function amg8833Device(v: PartView): Device {
       hottest = Math.max(...out);
       chip.set(out, ROOM_C + 2 + (Math.random() - 0.5) * 0.1);
     },
-    status: () => [vcc < 3 ? 'no power (3.3-5 V on VIN)' : !chip.awake ? 'asleep (power control set)' : `hottest pixel ${hottest.toFixed(1)} C, coolest ${Math.min(...frame).toFixed(1)} C`],
+    status: () => [vcc < 3 ? t('amg_nopower') : !chip.awake ? t('amg_asleep') : t('amg_hotcold', { hot: hottest.toFixed(1), cold: Math.min(...frame).toFixed(1) })],
     current: () => (vcc >= 3 ? 0.0045 : 0),
   };
 }
@@ -189,7 +190,7 @@ export function rplidarDevice(v: PartView): Device {
       }
     },
     status: () => [
-      vcc < 4.5 ? 'no power (5 V)' : !spinning ? 'motor stopped (MOTOCTL low)' : scanning ? `scanning: ${last === null ? 'nothing in range' : `${last.toFixed(1)} cm`} at ${angle.toFixed(0)} deg (${points} points sent)` : 'spinning, waiting for a scan command',
+      vcc < 4.5 ? t('lidar_nopower') : !spinning ? t('lidar_stopped') : scanning ? t('lidar_scanning', { dist: last === null ? t('lidar_nothing') : t('lidar_cm', { cm: last.toFixed(1) }), deg: angle.toFixed(0), pts: points }) : t('lidar_waiting'),
     ],
     current: () => (vcc < 4.5 ? 0 : spinning ? 0.3 : 0.1),
   };
@@ -220,7 +221,7 @@ export function acs712Device(v: PartView): Device {
           if (d !== dev && d.current && net.pins.some((k) => k.startsWith(d.view.inst.uid + '/'))) amps += d.current();
       if (amps > range * 1.1) c.warnOnce(`acs:${uid}`, `${name(v)} carries ${amps.toFixed(1)} A: more than its ${range} A range (its output stops at the rail). Use the 20 A or 30 A version.`);
     },
-    status: () => [vcc < 4 ? 'no power (5 V on VCC)' : `${amps.toFixed(3)} A through it: OUT ${out.toFixed(3)} V`],
+    status: () => [vcc < 4 ? t('acs_nopower') : t('acs_reading', { a: amps.toFixed(3), v: out.toFixed(3) })],
     current: () => (vcc >= 4 ? 0.01 : 0),
   };
   return dev;
@@ -239,7 +240,7 @@ export function voltageSensorDevice(v: PartView): Device {
       // (through 30k + 7.5k: a pin reads it fine)
       c.drive(uid, 'S', { v: s, strength: 1, src: `${name(v)} S` });
     },
-    status: () => [`${vin.toFixed(2)} V in: S ${s.toFixed(3)} V`],
+    status: () => [t('vs_reading', { vin: vin.toFixed(2), s: s.toFixed(3) })],
     current: () => vin / 37500,
   };
 }

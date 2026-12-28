@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { boxMesh, group, mat, mesh } from './geo';
 import type { BodyDef, ColliderDef, PartType, Q4 } from './types';
+import { t } from '../i18n';
 
 const WOOD = 0.6; // g/cm3: courses are plywood
 const ROT_Y_TO_Z: Q4 = [Math.SQRT1_2, 0, 0, Math.SQRT1_2];
@@ -30,16 +31,16 @@ const colorParam = { key: 'color', label: 'Colour', kind: 'color' as const };
 // -------------------------------------------------------------------------------------------- ramp
 const ramp: PartType = {
   id: 'course-ramp',
-  name: 'Ramp',
-  category: 'Courses',
-  description: 'A slope to drive up, rising along +X: a wedge (ending in a drop) or a hill (up, a flat top, down). How steep: its height over its length.',
+  name: t('part_ramp'),
+  category: t('cat_courses'),
+  description: t('desc_ramp'),
   swatch: '#b98b5a',
   fixed: true,
   params: [
-    { key: 'len', label: 'Length', kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
-    { key: 'h', label: 'Height', kind: 'number', min: 0.5, max: 100, step: 0.5, unit: 'cm' },
-    { key: 'd', label: 'Width', kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
-    { key: 'kind', label: 'Shape', kind: 'select', options: [{ value: 'wedge', label: 'Wedge (up, then a drop)' }, { value: 'hill', label: 'Hill (up, flat, down)' }] },
+    { key: 'len', label: t('param_length'), kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
+    { key: 'h', label: t('param_height'), kind: 'number', min: 0.5, max: 100, step: 0.5, unit: 'cm' },
+    { key: 'd', label: t('param_width'), kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
+    { key: 'kind', label: t('param_shape'), kind: 'select', options: [{ value: 'wedge', label: t('param_ramp_wedge') }, { value: 'hill', label: t('param_ramp_hill') }] },
     colorParam,
   ],
   defaults: { len: 30, h: 6, d: 20, kind: 'wedge', color: '#b98b5a' },
@@ -62,16 +63,16 @@ const ramp: PartType = {
 // ------------------------------------------------------------------------------------------ stairs
 const stairs: PartType = {
   id: 'course-stairs',
-  name: 'Stairs',
-  category: 'Courses',
-  description: 'Steps going up along +X: a climbing test for legs, tracks and big wheels.',
+  name: t('part_stairs'),
+  category: t('cat_courses'),
+  description: t('desc_stairs'),
   swatch: '#a07850',
   fixed: true,
   params: [
-    { key: 'steps', label: 'Steps', kind: 'number', min: 1, max: 30, step: 1 },
-    { key: 'rise', label: 'Each step up', kind: 'number', min: 0.2, max: 30, step: 0.1, unit: 'cm' },
-    { key: 'run', label: 'Each step deep', kind: 'number', min: 1, max: 60, step: 0.5, unit: 'cm' },
-    { key: 'd', label: 'Width', kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
+    { key: 'steps', label: t('param_steps'), kind: 'number', min: 1, max: 30, step: 1 },
+    { key: 'rise', label: t('param_step_rise'), kind: 'number', min: 0.2, max: 30, step: 0.1, unit: 'cm' },
+    { key: 'run', label: t('param_step_run'), kind: 'number', min: 1, max: 60, step: 0.5, unit: 'cm' },
+    { key: 'd', label: t('param_width'), kind: 'number', min: 2, max: 300, step: 1, unit: 'cm' },
     colorParam,
   ],
   defaults: { steps: 4, rise: 2, run: 6, d: 25, color: '#a07850' },
@@ -94,15 +95,15 @@ const stairs: PartType = {
 // ------------------------------------------------------------------------------------ speed bumps
 const bumps: PartType = {
   id: 'course-bumps',
-  name: 'Speed bumps',
-  category: 'Courses',
-  description: 'A board with round bumps across it, to drive over (+X): suspension, grip and wheel size tests.',
+  name: t('part_bumps'),
+  category: t('cat_courses'),
+  description: t('desc_bumps'),
   swatch: '#d6b04a',
   fixed: true,
   params: [
     ...sizeParams(),
-    { key: 'count', label: 'Bumps', kind: 'number', min: 1, max: 40, step: 1 },
-    { key: 'r', label: 'Bump height', kind: 'number', min: 0.2, max: 10, step: 0.1, unit: 'cm' },
+    { key: 'count', label: t('param_bumps'), kind: 'number', min: 1, max: 40, step: 1 },
+    { key: 'r', label: t('param_bump_h'), kind: 'number', min: 0.2, max: 10, step: 0.1, unit: 'cm' },
     colorParam,
   ],
   defaults: { w: 60, d: 25, count: 4, r: 0.6, color: '#6b6f78' },
@@ -126,15 +127,15 @@ const bumps: PartType = {
 // ----------------------------------------------------------------------------------- wall & arena
 const wall: PartType = {
   id: 'course-wall',
-  name: 'Wall',
-  category: 'Courses',
-  description: 'A wall, fixed in place: for distance sensors, bumpers and wall-following robots.',
+  name: t('part_wall'),
+  category: t('cat_courses'),
+  description: t('desc_wall'),
   swatch: '#d8d2c4',
   fixed: true,
   params: [
     { key: 'w', label: 'Length', kind: 'number', min: 1, max: 400, step: 1, unit: 'cm' },
-    { key: 'h', label: 'Height', kind: 'number', min: 0.5, max: 100, step: 0.5, unit: 'cm' },
-    { key: 't', label: 'Thickness', kind: 'number', min: 0.2, max: 20, step: 0.1, unit: 'cm' },
+    { key: 'h', label: t('param_height'), kind: 'number', min: 0.5, max: 100, step: 0.5, unit: 'cm' },
+    { key: 't', label: t('param_thickness'), kind: 'number', min: 0.2, max: 20, step: 0.1, unit: 'cm' },
     colorParam,
   ],
   defaults: { w: 40, h: 10, t: 1.2, color: '#d8d2c4' },
@@ -143,15 +144,15 @@ const wall: PartType = {
 
 const arena: PartType = {
   id: 'course-arena',
-  name: 'Arena',
-  category: 'Courses',
-  description: 'A floor with walls all round (a sumo ring, a maze base, a pen for a robot to roam in).',
+  name: t('part_arena'),
+  category: t('cat_courses'),
+  description: t('desc_arena'),
   swatch: '#9aa7b4',
   fixed: true,
   params: [
     ...sizeParams(),
-    { key: 'h', label: 'Wall height', kind: 'number', min: 0.5, max: 60, step: 0.5, unit: 'cm' },
-    { key: 'floor', label: 'Floor colour', kind: 'color' },
+    { key: 'h', label: t('param_wall_h'), kind: 'number', min: 0.5, max: 60, step: 0.5, unit: 'cm' },
+    { key: 'floor', label: t('param_floor_colour'), kind: 'color' },
     colorParam,
   ],
   defaults: { w: 100, d: 100, h: 8, floor: '#e9e6df', color: '#9aa7b4' },
@@ -170,16 +171,16 @@ const arena: PartType = {
 // ------------------------------------------------------------------------------------ rough ground
 const rough: PartType = {
   id: 'course-rough',
-  name: 'Rough ground',
-  category: 'Courses',
-  description: 'A board strewn with stones stuck to it: rough terrain for wheels, tracks and legs. Seed: another seed, other stones.',
+  name: t('part_rough'),
+  category: t('cat_courses'),
+  description: t('desc_rough'),
   swatch: '#8a7d6b',
   fixed: true,
   params: [
     ...sizeParams(),
-    { key: 'stones', label: 'Stones', kind: 'number', min: 1, max: 400, step: 1 },
-    { key: 'size', label: 'Biggest stone', kind: 'number', min: 0.2, max: 15, step: 0.1, unit: 'cm' },
-    { key: 'seed', label: 'Seed', kind: 'number', min: 1, max: 9999, step: 1 },
+    { key: 'stones', label: t('param_stones'), kind: 'number', min: 1, max: 400, step: 1 },
+    { key: 'size', label: t('param_stone_size'), kind: 'number', min: 0.2, max: 15, step: 0.1, unit: 'cm' },
+    { key: 'seed', label: t('param_seed'), kind: 'number', min: 1, max: 9999, step: 1 },
     colorParam,
   ],
   defaults: { w: 60, d: 40, stones: 60, size: 1.5, seed: 1, color: '#8a7d6b' },
@@ -207,18 +208,18 @@ const rough: PartType = {
 // ---------------------------------------------------------------------------------- obstacle field
 const obstacles: PartType = {
   id: 'course-obstacles',
-  name: 'Obstacle field',
-  category: 'Courses',
-  description: 'Posts and boxes scattered over a floor, with a clear start in the middle: for obstacle-avoiding robots. Seed: another seed, another layout.',
+  name: t('part_obstacles'),
+  category: t('cat_courses'),
+  description: t('desc_obstacles'),
   swatch: '#c45b4a',
   fixed: true,
   params: [
     ...sizeParams(),
-    { key: 'count', label: 'Obstacles', kind: 'number', min: 1, max: 100, step: 1 },
+    { key: 'count', label: t('param_obstacles'), kind: 'number', min: 1, max: 100, step: 1 },
     { key: 'h', label: 'Height', kind: 'number', min: 1, max: 60, step: 0.5, unit: 'cm' },
-    { key: 'clear', label: 'Clear middle', kind: 'number', min: 0, max: 100, step: 1, unit: 'cm' },
-    { key: 'seed', label: 'Seed', kind: 'number', min: 1, max: 9999, step: 1 },
-    { key: 'floor', label: 'Floor colour', kind: 'color' },
+    { key: 'clear', label: t('param_clear_mid'), kind: 'number', min: 0, max: 100, step: 1, unit: 'cm' },
+    { key: 'seed', label: t('param_seed'), kind: 'number', min: 1, max: 9999, step: 1 },
+    { key: 'floor', label: t('param_floor_colour'), kind: 'color' },
     colorParam,
   ],
   defaults: { w: 120, d: 120, count: 14, h: 12, clear: 30, seed: 1, floor: '#e9e6df', color: '#c45b4a' },
@@ -326,19 +327,19 @@ function ribbon(path: THREE.Vector2[], closed: boolean, width: number, y: number
 
 const lineTrack: PartType = {
   id: 'course-line',
-  name: 'Line track',
-  category: 'Courses',
-  description: 'A white mat with a black tape line on it (an oval, a figure 8, a square, a wavy loop or a zigzag) for line-following robots. The tape is 1.9 cm wide, like electrical tape.',
+  name: t('part_linetrack'),
+  category: t('cat_courses'),
+  description: t('desc_linetrack'),
   swatch: '#222222',
   fixed: true,
   params: [
     ...sizeParams(),
-    { key: 'shape', label: 'Line', kind: 'select', options: [
-      { value: 'oval', label: 'Oval' }, { value: 'figure8', label: 'Figure 8' }, { value: 'square', label: 'Rounded square' },
-      { value: 'wavy', label: 'Wavy loop' }, { value: 'zigzag', label: 'Zigzag (start to finish)' }] },
-    { key: 'tape', label: 'Tape width', kind: 'number', min: 0.3, max: 6, step: 0.1, unit: 'cm' },
-    { key: 'margin', label: 'Margin', kind: 'number', min: 0, max: 50, step: 0.5, unit: 'cm' },
-    { key: 'mat', label: 'Mat colour', kind: 'color' },
+    { key: 'shape', label: t('param_line_shape'), kind: 'select', options: [
+      { value: 'oval', label: t('param_shape_oval') }, { value: 'figure8', label: t('param_shape_fig8') }, { value: 'square', label: t('param_shape_square') },
+      { value: 'wavy', label: t('param_shape_wavy') }, { value: 'zigzag', label: t('param_shape_zigzag') }] },
+    { key: 'tape', label: t('param_tape_w'), kind: 'number', min: 0.3, max: 6, step: 0.1, unit: 'cm' },
+    { key: 'margin', label: t('param_margin'), kind: 'number', min: 0, max: 50, step: 0.5, unit: 'cm' },
+    { key: 'mat', label: t('param_mat_colour'), kind: 'color' },
     colorParam,
   ],
   defaults: { w: 90, d: 60, shape: 'oval', tape: 1.9, margin: 8, mat: '#f2f2ee', color: '#111111' },

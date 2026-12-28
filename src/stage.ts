@@ -8,6 +8,8 @@ export class Stage {
   scene = new THREE.Scene();
   camera: THREE.PerspectiveCamera;
   orbit: OrbitControls;
+  /** When true, the wheel moves only the camera (not the orbit target): the camera turns round the selected part. */
+  onWheelKeepTarget = false;
   gizmo: TransformControls;
   partsRoot = new THREE.Group(); // build mode: the parts, nested as glued
   runRoot = new THREE.Group(); // run mode: every rigid body, flat
@@ -152,7 +154,7 @@ export class Stage {
     if (!d || !isFinite(d)) return;
     this.flyLog.went += d;
     this.camera.position.addScaledVector(fwd, d);
-    this.orbit.target.addScaledVector(fwd, d);
+        if (!this.onWheelKeepTarget) this.orbit.target.addScaledVector(fwd, d);
   }
 
   /** The camera turns round its point (the orbit target) all the way round, below the point and

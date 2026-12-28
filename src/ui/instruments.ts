@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Circuit } from '../elec/circuit';
 import type { PinRef } from '../project';
 import type { Stage } from '../stage';
+import { t } from '../i18n';
 
 export interface InstrumentHost {
   stage: Stage;
@@ -70,8 +71,8 @@ export class Instruments {
     this.label.hidden = true;
   }
   hintNow() {
-    if (this.mode === 'ruler') this.host.hint(this.pa && !this.pb ? 'Ruler: click the second point (it snaps to corners, edges and hole centres; hold Alt for exactly where you click)  ·  M or Esc: put it away' : 'Ruler: click a point on a part or the bench, then another (it snaps to corners, edges and hole centres; Alt: no snapping; the ends stay on the parts as they move)  ·  M or Esc: put it away');
-    else if (this.mode === 'meter') this.host.hint(this.red && !this.black ? 'Multimeter: the red probe is on; click another pin for the black one (or read it against ground)  ·  V or Esc: put it away' : 'Multimeter: click a pin for the red probe (its volts to ground), then another for the black one  ·  V or Esc: put it away');
+    if (this.mode === 'ruler') this.host.hint(this.pa && !this.pb ? t('inst_ruler_second') : t('inst_ruler_first'));
+    else if (this.mode === 'meter') this.host.hint(this.red && !this.black ? t('inst_meter_second') : t('inst_meter_first'));
   }
 
   /** a click while a tool is out: true if it took it */
@@ -149,8 +150,8 @@ export class Instruments {
       if (p1 && p2) {
         const d = p2.clone().sub(p1);
         const snaps = [this.pa?.snapped, this.pb?.snapped].filter(Boolean);
-        text = `${d.length().toFixed(2)} cm  (${(d.length() * 10).toFixed(1)} mm)\nacross ${Math.abs(d.x).toFixed(2)}  up ${Math.abs(d.y).toFixed(2)}  deep ${Math.abs(d.z).toFixed(2)} cm${snaps.length ? `\nfrom ${this.pa?.snapped ?? 'where you clicked'} to ${this.pb?.snapped ?? 'where you clicked'}` : ''}`;
-      } else if (p1) text = `click the second point${this.pa?.snapped ? ` (the first is on ${this.pa.snapped})` : ''}`;
+        text = t('inst_ruler_result', { cm: d.length().toFixed(2), mm: (d.length() * 10).toFixed(1), x: Math.abs(d.x).toFixed(2), y: Math.abs(d.y).toFixed(2), z: Math.abs(d.z).toFixed(2), snaps: snaps.length ? t('inst_ruler_from_to', { a: this.pa?.snapped ?? t('inst_where_clicked'), b: this.pb?.snapped ?? t('inst_where_clicked') }) : '' });
+      } else if (p1) text = t('inst_ruler_click_second', { snapped: this.pa?.snapped ? t('inst_ruler_first_on', { what: this.pa.snapped }) : '' });
     } else {
       if (this.red && this.host.pinWorld(this.red, tmp)) p1 = tmp.clone();
       if (this.black && this.host.pinWorld(this.black, tmp)) p2 = tmp.clone();
@@ -183,20 +184,20 @@ export class Instruments {
     const c = this.host.circuit();
     if (!this.red) return '';
     const name = (p: PinRef) => this.host.pinLabel(p);
-    if (!c) return `${name(this.red)}${this.black ? ` to ${name(this.black)}` : ''}\n(press Run to measure)`;
+    if (!c) return t('inst_meter_not_running', { red: name(this.red), black: this.black ? t('inst_meter_to', { black: name(this.black) }) : '' });
     const vr = c.avg(this.red.uid, this.red.pin);
     const vb = this.black ? c.avg(this.black.uid, this.black.pin) : 0;
     const lines: string[] = [];
-    if (vr === null || (this.black && vb === null)) lines.push('nothing there (floating)');
+    if (vr === null || (this.black && vb === null)) lines.push(t('inst_meter_floating'));
     else lines.push(`${((vr ?? 0) - (vb ?? 0)).toFixed(3)} V`);
     const pwm = c.net(this.red.uid, this.red.pin)?.pwm;
-    if (pwm) lines.push(`PWM ${Math.round(pwm.hz)} Hz, ${(pwm.duty * 100).toFixed(1)} % on`);
+    if (pwm) lines.push(t('inst_meter_pwm', { hz: Math.round(pwm.hz), duty: (pwm.duty * 100).toFixed(1) }));
     // the current a part draws, when both probes are on its own pins (its supply)
     if (this.black && this.black.uid === this.red.uid) {
       const d = c.devices.find((x) => x.view.inst.uid === this.red!.uid);
-      if (d?.current) lines.push(`it draws ${(d.current() * 1000).toFixed(1)} mA`);
+      if (d?.current) lines.push(t('inst_meter_draws', { ma: (d.current() * 1000).toFixed(1) }));
     }
-    return `${name(this.red)}${this.black ? ` to ${name(this.black)}` : ' to ground'}\n${lines.join('\n')}`;
+    return `${name(this.red)}${this.black ? t('inst_meter_to', { black: name(this.black) }) : t('inst_meter_to_ground')}\n${lines.join('\n')}`;
   }
 
   dispose() {

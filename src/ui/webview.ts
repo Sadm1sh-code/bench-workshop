@@ -2,6 +2,7 @@
 // you can press its buttons and watch the bench react). The page comes from the board's own address
 // on this PC (127.0.0.1:<port>, a different origin from the app) and is sandboxed: it can run its
 // scripts and forms, nothing else. "Open in my browser" shows the same page in your real browser.
+import { t } from '../i18n';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Node | string)[]) => {
   const e = document.createElement(tag);
@@ -51,7 +52,7 @@ export class WebView {
   }
 
   private build() {
-    this.addr = el('input', { className: 'wv-addr', title: 'The board\'s address on the bench\'s Wi-Fi. Type a path (/status, /led?on=1) and press Enter.' }) as HTMLInputElement;
+    this.addr = el('input', { className: 'wv-addr', title: t('wv_addr_title') }) as HTMLInputElement;
     this.addr.onkeydown = (e) => {
       if (e.key !== 'Enter') return;
       const m = /^(?:https?:\/\/[^/]+)?(\/.*)?$/.exec(this.addr!.value.trim());
@@ -76,10 +77,10 @@ export class WebView {
     const head = el('div', { className: 'wv-head' },
       el('span', { className: 'wv-title' }),
       el('span', { style: 'flex:1' }),
-      el('button', { textContent: 'Open in my browser', title: 'The same page in your real browser (this PC only, while the bench runs)', onclick: openOut }),
-      el('button', { textContent: '×', title: 'Close', onclick: () => this.close() }));
+      el('button', { textContent: t('wv_open'), title: t('wv_open_title'), onclick: openOut }),
+      el('button', { textContent: '×', title: t('ui_close'), onclick: () => this.close() }));
     const bar = el('div', { className: 'wv-bar' },
-      el('button', { textContent: '↻', title: 'Reload', onclick: () => this.frame && (this.frame.src = this.frame.src) }),
+      el('button', { textContent: '↻', title: t('wv_reload'), onclick: () => this.frame && (this.frame.src = this.frame.src) }),
       this.addr);
     this.panel = el('div', { className: 'wv-panel' }, head, bar, this.frame);
     // drag it by its title bar
