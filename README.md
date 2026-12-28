@@ -1,187 +1,211 @@
 # Bench Workshop
 
-A 3D workbench with real physics for building things out of parts and boards: put them together,
-wire them, program them, run them, and see whether they work (and look right) before you build them
-for real. Not just robots: anything with boards, motors, sensors and displays.
+> 🇷🇺 **Русская локализация.** Перевод интерфейса и документации оригинального проекта
+> [Bench Workshop](https://github.com/codeopen0-cpu/bench-workshop) (MIT, автор codeopen0-cpu).
+> Оригинальное видео, скриншоты и ссылки принадлежат автору оригинала.
+> Оригинальный текст лицензии сохранён в файле [LICENSE](LICENSE).
 
-Like Wokwi or Tinkercad Circuits, it runs real Arduino and ESP32 sketches. Unlike them, the board
-is inside a 3D build with real physics: motors have their real torque, servos stall, glue joints
-break and wires have a length. It runs offline as a desktop app.
+3D-верстак с настоящей физикой для сборки вещей из деталей и плат: соберите их, соедините проводами,
+запрограммируйте, запустите и посмотрите, работают ли они (и выглядят ли правильно), прежде чем
+строить это в реальности. Не только роботы: что угодно с платами, моторами, датчиками и дисплеями.
 
-![A black powder cannon, an obstacle-avoiding rover, a propeller cart, dry ice foam and a brass foundry, each running in Bench Workshop](docs/media/hero.gif)
+Как Wokwi или Tinkercad Circuits, запускает настоящие скетчи Arduino и ESP32. В отличие от них, плата
+находится внутри 3D-сборки с настоящей физикой: у моторов реальный крутящий момент, сервоприводы
+застревают, клеевые соединения ломаются, а провода имеют длину. Работает офлайн как десктопное
+приложение.
 
-**[Watch the 30-second video](https://codeopen0-cpu.github.io/bench-workshop/)** ·
-**[Download the latest version](https://github.com/codeopen0-cpu/bench-workshop/releases/latest)**
-(Windows: `Bench Workshop_x.y.z_x64-setup.exe`; Linux: the `.deb` or the `.AppImage`). On Windows it
-updates itself when a new version comes out; on Linux it tells you and opens the download page.
+![Пушка с чёрным порохом, ровер, объезжающий препятствия, тележка с пропеллером, пена из сухого
+льда и латунная плавильня — всё работает в Bench Workshop](docs/media/hero.gif)
 
-Windows may show a SmartScreen warning ("Windows protected your PC") because the installer is new
-and not yet widely downloaded: click **More info**, then **Run anyway**.
+**[Посмотреть 30-секундное видео](https://codeopen0-cpu.github.io/bench-workshop/)** ·
+**[Скачать последнюю версию](https://github.com/Sadm1sh-code/bench-workshop/releases/latest)**
+(Windows: `Bench Workshop_x.y.z_x64-setup.exe`; Linux: `.deb` или `.AppImage`). В Windows приложение
+обновляется само, когда выходит новая версия; в Linux оно сообщает об этом и открывает страницу
+загрузки.
 
-## Try it in 2 minutes
+Windows может показать предупреждение SmartScreen («Windows защитила ваш компьютер»), потому что
+установщик новый и ещё не получил широкого распространения: нажмите **Подробнее**, затем **Выполнить
+всё равно**.
 
-1. Download the installer for Windows or Linux from the
-   [latest release](https://github.com/codeopen0-cpu/bench-workshop/releases/latest).
-2. Open it and pick an example from the **Examples...** list in the toolbar (try
-   **Obstacle-avoiding rover**).
-3. Press **Run** (or Space). Grab parts with the mouse while it runs, open **Program** to change the
-   sketch, and press **Run** again.
+## Попробуйте за 2 минуты
 
-No account, and no internet needed after install (only to browse add-on parts and get updates).
+1. Скачайте установщик для Windows или Linux из
+   [последнего релиза](https://github.com/Sadm1sh-code/bench-workshop/releases/latest).
+2. Откройте его и выберите пример из списка **Примеры...** на панели инструментов (попробуйте
+   **Ровер, объезжающий препятствия**).
+3. Нажмите **Запуск** (или Пробел). Хватайте детали мышью во время работы, откройте **Программа**,
+   чтобы изменить скетч, и снова нажмите **Запуск**.
 
-It's open source (MIT licence, see [LICENSE](LICENSE)): read it, change it, build your own.
+Без аккаунта и без интернета после установки (только для просмотра дополнительных деталей и
+обновлений).
 
-## What it does
+Это открытый исходный код (лицензия MIT, см. [LICENSE](LICENSE)): читайте, меняйте, собирайте своё.
 
-- **Build** with blocks, plates, rods, wheels, servos (from an SG90 to winch and smart servos),
-  motors, steppers, batteries and boards. Click a part, then click where it goes: placing it on
-  another part glues it there, and moving a part moves everything glued to it. A **grid** (toolbar,
-  or G) snaps parts as you place and move them, and a part you put things on gets its own grid that
-  fits it, odd sizes too. Search the parts list with Ctrl+F.
-- **Your own designs:** import a 3D model (.stl) as a part (its weight from its volume and material,
-  and a solid shape that keeps holes and hollows open; pieces that don't touch, like a slicer's
-  "split to objects", can each be their own part, put down as they sat in the model), import a KiCad board (pins, copper and its
-  3D look), or make a board in the app.
-- **Run** real physics (Rapier): motors have their real torque, servos stall when the load is too
-  heavy, wires have a length, pull what they're attached to and pull off their pin if stretched
-  too far. Pick
-  things up while it runs (WASD carries them, right-drag turns the camera), shove them with a ball
-  (Shift), and change gravity. The mouse wheel flies the camera forward and back (Ctrl + wheel
-  zooms).
-- **Glue that can break:** every glued joint carries what its side weighs and what pushes it (a
-  crash, a strong servo, the hand), worked out each step, against the glue's strength over the
-  glued area (toolbar: Glue: hot glue, superglue, epoxy / screwed, or unbreakable). Past it, that
-  side comes off as a piece of its own.
-- **Loads** (toolbar, while running): how hard each glue joint, servo, motor, motor driver, battery
-  and propeller works, of what it can take, with the most so far; find what's too weak before
-  buying it. **Balance**: each build's weight, centre of mass, what it stands on and how far it can
-  lean before it tips over.
-- **Wire** pins together with jumper wires that hang, drape over parts and lie on the bench, with a
-  plug on each end: drag a plug to pull it off its pin and push it onto another (also while it
-  runs), or leave it lying loose; double-click a wire for a bend point to route it (also while it
-  runs, for that run). Cables go round the real shape of imported models, not their boxes. A wire can
-  be cut to length or a ready-made 10, 20 or 30 cm jumper, which glows red and shows in Check when
-  it is too short to reach; wires from neighbouring pins to neighbouring pins join into a **ribbon
-  cable** that lies side by side. A **breadboard** (mini, half or full) joins its holes in strips
-  and rails as a real one does: plug wires into any hole, and put parts on it with their legs over
-  holes (they snap to the holes) to connect them. Power, shorts, floating inputs and over-voltage are checked as it runs, and
-  **Check** reads the wiring without running it, including what works on the bench but not on the
-  real board: ESP32 flash and input-only pins, boot pins, ADC2 with Wi-Fi, the USB serial's pins,
-  ESP8266 / S3 / C3 boot and USB pins, 5 V signals into 3.3 V pins, servos powered through the board.
-- **Program** boards with Arduino-style sketches written in the app (real ESP32 and Arduino sketches
-  run as they are: `#if`, structs, lambdas, `String`, `Preferences`, `ledc`...). Time in a sketch
-  passes as on the chip: an I2C read takes what it takes on the wire at its clock (`Wire.setClock`),
-  `delayMicroseconds` waits microseconds, so fast loops (a flight controller's 500 a second) run at
-  their real speed. Or run a real
-  RP2040 `.uf2` on an emulated chip (GPIO, PWM, ADC, I2C, USB serial), or write **MicroPython**:
-  the real MicroPython (1.29, bundled) runs on that chip, with its `>>>` prompt in the serial monitor.
-- **Wi-Fi boards** (ESP32, UNO R4 WiFi layout) join the bench's own network and serve real web pages
-  on this PC (127.0.0.1 only; nothing reaches the internet).
-- **Bluetooth LE** (`ArduinoBLE.h`, on the UNO R4 WiFi and ESP32s): the run panel is the phone. It
-  connects, shows the board's values as they change (and its notifications) and writes the writable
-  ones, so a sketch for a phone app can be tried before there's a phone or a board.
-- **The UNO R4 WiFi's LED matrix** (12 x 8): `Arduino_LED_Matrix.h` pictures, its gallery and
-  animations, and `ArduinoGraphics.h` text and shapes, the way the real ones draw them.
-- **Sound:** an I2S speaker amp (MAX98357A) and a speaker play an ESP32's sound (`ESP_I2S.h`, or
-  `driver/i2s.h`), as loud as the amp's gain and supply make it.
-- **Power** that behaves like the real thing: AA, 9 V, coin cells, 18650s, LiPo packs, power banks
-  and a bench supply, with their voltage curves, sag under load and brown-outs. Each shows how long
-  a full charge lasts at what the run draws on average (AAs give less at a big current, as real
-  ones do), and says so when you press Stop.
-- **Modules** that act like the real chips: servo driver (PCA9685), motion sensor (MPU-6050), IO
-  expander (MCP23017), analog inputs (ADS1115), power meter (INA226), memory (24C02).
-- **Libraries**: add-on parts (displays, sensors, radios, cameras...) downloaded from the
-  [library list](https://github.com/codeopen0-cpu/bench-workshop-libraries). Anyone can add one,
-  straight from the app (Libraries > Publish). Their code runs sealed off, and every library is
-  safety-checked.
-- **Mechanics and flying:** gears that mesh by tooth count, pulleys and belts, tank tracks,
-  mecanum and omni wheels, brushless motors with propellers and ESCs (the Propeller cart example: a
-  knob sets the thrust that pulls a cart along the bench). The colour camera library has
-  a quadcopter that follows a ball: its own flight controller sketch (ESP32-S3, MPU-6050, sonar).
-  For drones and rovers there are a compass, a barometer, a laser rangefinder and an optical flow
-  sensor (PMW3901) in the libraries.
-- **Springs and clocks:** coil springs (compression and extension, as stiff as their wire, size and
-  material make them), a mainspring you wind from the run panel, and a clock escapement (pendulum or
-  balance wheel) that lets the train on half a tooth a beat, every piece of it a real shape: a
-  pendulum's pallets strike the escape wheel's teeth, and a balance wheel's Swiss lever is a real
-  lever with ruby pallet stones, a fork, banking pins and an impulse pin on the balance's roller,
-  the hairspring setting the beat: the Spring clock example has a seconds hand. Blocks, plates and rods can be made bendy (a steel ruler, a PETG flexure, a TPU strip), and
-  an imported 3D model can be a coil spring, a spiral spring or bendy, its wire and coils worked out
-  from the model. Rubber bands go between any two points, and can be made cotton string, yarn or
-  fishing line (slack when pushed, breaking when pulled too hard); pushed too far, things take a set
-  or snap. The **Household physics lab** library has everyday things at their real sizes and
-  weights for experiments: marbles, ping pong balls, a toy car, a hollow can and a solid cylinder,
-  sticks, clips, washers and coins, CDs, track liners that slip or grip, a stopwatch, stands,
-  frames, ramps, curved tracks, straw-sleeve axles and a cart.
-- **Magnets and rolling:** neodymium disc and block magnets and a school bar magnet, as strong as
-  their size and grade make them: they pull or push each other and turn to line up, and pick up
-  steel (steel blocks, plates, rods and balls, and library parts marked steel), holding on until
-  pulled harder than their pull. Round things slow down as they roll, by what they roll on: a marble
-  rolls metres on wood, a rubber tyre needs a push to keep going, felt stops a marble in a hand's
-  width.
-- **Water:** a Water part fills a cup, a box or any hollow before the run, and the pouring hand
-  (Water menu, or P) pours more while it runs. It flows, sloshes, puddles and pours as one smooth
-  surface, weighs on what holds it and pushes what it hits, and throws spray where it hits hard (a
-  stream landing in a cup, a wave slapping a wall). A Cup part (any size, see-through in
-  acrylic or glass) holds it. The Cup-balancing platform example keeps a cup of water level and in
-  the middle with two servos and a camera looking up through a clear plate.
-- **Other liquids, metals and powders:** the Water part and the pouring hand can be oil, honey,
-  mercury, molten metals (copper, zinc, tin, lead, aluminium, iron, gold, silver), sand, soda ash,
-  lime, salt and more. Liquids that don't mix float on each other by density (oil on water, water on
-  mercury); powders pour and heap; salt dissolves in water.
-- **Heat:** a hot plate, a crucible furnace and trays or moulds. Things warm where they touch and by
-  radiation, water boils into steam, metals melt and freeze. Melted metals mix into alloys by what
-  is in them (copper and zinc make brass, copper and tin bronze), sand with soda ash and lime melts
-  into glass, and metal poured into a mould freezes into a solid piece you can pick up (careful: the
-  hand warns when it's still hot). Heat can run up to 100 times faster than real (Water menu) to see
-  it sooner. Examples: Brass foundry, Boiling water, Glass from sand, Oil, water and mercury.
-- **Gases:** what boils, evaporates or sublimes becomes gas that moves by how heavy it is next to
-  the air (steam rises, cold nitrogen and carbon dioxide pour along the bench), mixes slowly through
-  a room, and condenses back as dew or crystals on anything cold enough. The **Sealed chamber** is a
-  clear box with a lid, latches and a pressure gauge: the gas in it builds up pressure (the ideal gas
-  law, with the walls' temperature), and past what the latches hold the lid blows off. Coloured
-  gases show (iodine's violet), and gases react where they meet (ammonia and hydrogen chloride make
-  white smoke) or in a liquid (baking soda in vinegar fizzes out carbon dioxide and cools). Bubbles
-  that come up faster than they burst pile up as foam that climbs out of a glass and runs down it;
-  dish soap makes it last (dry ice in soapy water heaps up fog-filled foam). Some reactions happen
-  where a gas or a liquid touches a solid: steam or water turns white copper sulfate blue, and
-  carbon dioxide turns limewater milky with chalk. New
-  materials: dry ice, liquid nitrogen (it rides a film of its own gas on a warm surface, the
-  Leidenfrost effect), iodine, ammonia solution, hydrochloric acid, vinegar, baking soda and dish soap.
-  Examples: Dry ice in a sealed box, White smoke from two liquids, Iodine crystals, Liquid nitrogen,
-  Baking soda and vinegar, Dry ice in soapy water.
-- **Pressure in any closed space, and burning:** gas shut in anywhere (a cup with a loose lid, a
-  tube, a barrel behind a ball, your own imported model) builds up pressure and pushes on what holds
-  it in: a lid pops off, a ball is thrown out of a barrel, and the gas blasts out after it. Only a
-  piece that can move is pushed (a glued lid is part of the cup). **Black powder** (a premade
-  material) burns to hot gas and smoke once something lights it; the **Igniter** (Heat parts) lights
-  what is around its tip, from its Fire button, a timer, or 2.5 V or more on its pins. Example:
-  Black powder cannon.
-- **Parts that stay on top of each other:** a light part under a heavy one (a stack of blocks, a
-  plate across two supports) no longer sinks into it slowly as the run goes on.
-- **Pins:** while running, hold a piece with the hand and press X to stick a pin through it there,
-  into the air: with one pin it can only turn about that point, with two only about the line
-  between them (a hinge), and with three it is held still. X on a pin takes it out; X over a pinned
-  piece (not holding anything) takes all its pins out.
-- **Batteries that run down:** what a run uses is gone at the next run, and they lose charge on the
-  shelf between sessions (NiMH fast, lithium hardly). Battery time (project settings) speeds it up to
-  watch a pack go flat.
-- **Boards:** Arduino Nano and Mega, ESP8266 (NodeMCU, D1 mini), ESP32, ESP32-S3 and C3, Pico and
-  Pico W. ESP32s talk over ESP-NOW; a PS2 controller library is played with a game pad.
-- **Sensors that see:** distance (HC-SR04), a thermal camera (AMG8833, with the Adafruit_AMG88xx
-  library) that sees warm things, and a 360-degree lidar (RPLidar A1, with its RPLidar library).
-- **Real boards:** upload a sketch to a real board on USB from the program editor (with the
-  arduino-cli that comes with the Arduino IDE), then watch it live: what the real board prints shows
-  in the same serial monitor (marked `real|`) and Plot as the bench's. **Save for Arduino IDE**: a
-  sketch folder with a README of the board to pick, the libraries to install, and the wiring.
-- **Courses** to test a robot on: ramps and hills, stairs, speed bumps, walls, an arena, rough
-  ground, an obstacle field and line tracks.
-- **Measure** with a ruler (M: it snaps to corners, edges and hole centres, and its ends stay on
-  the parts as they move) and a multimeter (V). **Parts list**: what to buy, with rough prices,
-  and a wiring sheet to print.
-- **Control API**: your own programs (Python, test scripts) drive the bench at
-  `http://127.0.0.1:7420/` (toolbar: API; this PC only): run, step, read where parts are, press
-  their buttons, read serial, load benches and programs. `GET /` there lists it all.
+## Что умеет
+
+- **Сборка** из брусков, пластин, стержней, колёс, сервоприводов (от SG90 до лебёдочных и умных),
+  моторов, шаговых двигателей, батарей и плат. Кликните деталь, затем кликните, куда её поставить:
+  размещение на другой детали приклеивает её туда, а перемещение детали двигает всё, что к ней
+  приклеено. **Сетка** (панель инструментов или G) привязывает детали при размещении и перемещении,
+  а деталь, на которую вы что-то ставите, получает свою сетку под себя, в том числе нечётных
+  размеров. Поиск в списке деталей — Ctrl+F.
+- **Свои разработки:** импортируйте 3D-модель (.stl) как деталь (её вес из объёма и материала, и
+  твёрдая форма, сохраняющая отверстия и полости; несоприкасающиеся части, как «разделить на
+  объекты» в слайсере, могут стать отдельными деталями, размещёнными как в модели), импортируйте
+  плату KiCad (контакты, медь и её 3D-вид) или сделайте плату прямо в приложении.
+- **Запуск** настоящей физики (Rapier): у моторов реальный крутящий момент, сервоприводы застревают
+  при слишком тяжёлой нагрузке, провода имеют длину, тянут то, к чему прикреплены, и срываются с
+  контакта при слишком сильном растяжении. Поднимайте предметы во время работы (WASD несёт их,
+  правая кнопка мыши вращает камеру), толкайте шариком (Shift) и меняйте гравитацию. Колесо мыши
+  двигает камеру вперёд и назад (Ctrl + колесо — масштаб).
+- **Управление камерой:** W/A/S/D и стрелки двигают камеру по горизонтали, Shift — быстрее; T/G —
+  вверх/вниз; Z/X — поворот камеры вокруг цели; Q/E — поворот камеры (когда деталь не выбрана).
+  Если деталь выбрана (режим сборки): W — гизмо «перемещение», E — гизмо «поворот», R — поворот
+  детали на 90°, F — фокус на деталь; Q/E — поворот камеры; T/G — вверх/вниз; Z/X — поворот
+  камеры; стрелки — камера.
+- **Клей, который может сломаться:** каждое клеевое соединение несёт вес своей стороны и то, что на
+  неё давит (удар, сильный сервопривод, рука), вычисляемое на каждом шаге, против прочности клея на
+  площади склейки (панель инструментов: Клей: термоклей, суперклей, эпоксидка / на винтах или
+  неразрушимый). При превышении эта сторона отходит как отдельная деталь.
+- **Нагрузки** (панель инструментов, при запуске): насколько нагружены каждое клеевое соединение,
+  сервопривод, мотор, драйвер мотора, батарея и пропеллер относительно предела, с максимумом за всё
+  время; найдите слабое место до покупки. **Баланс**: вес каждой сборки, центр масс, на что она
+  опирается и насколько может наклониться до опрокидывания.
+- **Провода:** соединяйте контакты соединительными проводами, которые висят, перекидываются через
+  детали и лежат на стенде, со штекером на каждом конце: тяните штекер, чтобы снять его с контакта и
+  надеть на другой (в том числе во время работы), или оставьте лежать свободно; дважды кликните по
+  проводу, чтобы добавить точку изгиба для маршрута (в том числе во время работы, для этого запуска).
+  Кабели огибают реальную форму импортированных моделей, а не их коробки. Провод может быть обрезным
+  или готовым джампером 10, 20 или 30 см, который светится красным и показывается в Проверке, когда
+  его не хватает; провода от соседних контактов к соседним соединяются в **шлейф**, лежащий рядом.
+  **Макетная плата** (мини, половина или полная) соединяет отверстия в полосы и шины, как настоящая:
+  вставляйте провода в любое отверстие и ставьте детали ножками над отверстиями (они прилипают к
+  отверстиям), чтобы соединить их. Питание, КЗ, плавающие входы и перенапряжение проверяются при
+  работе, а **Проверка** читает схему без запуска, включая то, что работает на стенде, но не на
+  реальной плате: флеш-память и input-only контакты ESP32, загрузочные контакты, ADC2 с Wi-Fi,
+  контакты USB-порта, загрузочные и USB-контакты ESP8266 / S3 / C3, сигналы 5 В на 3.3-вольтовые
+  контакты, сервоприводы, питаемые через плату.
+- **Программирование** плат скетчами в стиле Arduino, написанными в приложении (настоящие скетчи
+  ESP32 и Arduino работают как есть: `#if`, структуры, лямбды, `String`, `Preferences`, `ledc`...).
+  Время в скетче идёт как на чипе: чтение I2C занимает столько, сколько на проводе при его тактовой
+  частоте (`Wire.setClock`), `delayMicroseconds` ждёт микросекунды, так что быстрые циклы (500 раз в
+  секунду у полётного контроллера) идут с реальной скоростью. Или запустите настоящий `.uf2` для
+  RP2040 на эмулируемом чипе (GPIO, ШИМ, АЦП, I2C, USB-порт) или пишите на **MicroPython**: настоящий
+  MicroPython (1.29, в комплекте) работает на этом чипе, с приглашением `>>>` в мониторе порта.
+- **Wi-Fi-платы** (ESP32, раскладка UNO R4 WiFi) подключаются к собственной сети стенда и отдают
+  настоящие веб-страницы на этом ПК (только 127.0.0.1; ничего не выходит в интернет).
+- **Bluetooth LE** (`ArduinoBLE.h`, на UNO R4 WiFi и ESP32): панель запуска — это телефон. Она
+  подключается, показывает значения платы по мере изменения (и её уведомления) и пишет в
+  записываемые, так что скетч для телефонного приложения можно проверить до появления телефона или
+  платы.
+- **Светодиодная матрица UNO R4 WiFi** (12 × 8): картинки `Arduino_LED_Matrix.h`, её галерея и
+  анимации, а также текст и фигуры `ArduinoGraphics.h` — так, как их рисуют настоящие.
+- **Звук:** усилитель для динамика I2S (MAX98357A) и динамик воспроизводят звук ESP32 (`ESP_I2S.h`
+  или `driver/i2s.h`), настолько громко, насколько позволяют усиление и питание усилителя.
+- **Питание**, ведущее себя как настоящее: AA, 9 В, монетные батарейки, 18650, LiPo-аккумуляторы,
+  повербанки и лабораторный блок питания, с их кривыми напряжения, проседанием под нагрузкой и
+  brown-out. Каждый показывает, сколько длится полный заряд при среднем потреблении запуска (AA дают
+  меньше при большом токе, как настоящие), и сообщает об этом при нажатии Стоп.
+- **Модули**, работающие как настоящие чипы: драйвер сервоприводов (PCA9685), датчик движения
+  (MPU-6050), расширитель ввода-вывода (MCP23017), аналоговые входы (ADS1115), измеритель мощности
+  (INA226), память (24C02).
+- **Библиотеки**: дополнительные детали (дисплеи, датчики, радиомодули, камеры...), скачиваемые из
+  [списка библиотек](https://github.com/Sadm1sh-code/bench-workshop-libraries). Любой может добавить
+  свою прямо из приложения (Библиотеки > Опубликовать). Их код выполняется изолированно, и каждая
+  библиотека проверяется на безопасность.
+- **Механика и полёт:** шестерни, входящие в зацепление по числу зубьев, шкивы и ремни, гусеницы,
+  колёса Макканум и всенаправленные, бесколлекторные моторы с пропеллерами и ESC (пример «Тележка с
+  пропеллером»: ручка задаёт тягу, тянущую тележку по стенду). В библиотеке цветной камеры есть
+  квадрокоптер, следующий за шариком: свой скетч полётного контроллера (ESP32-S3, MPU-6050, сонар).
+  Для дронов и роверов в библиотеках есть компас, барометр, лазерный дальномер и датчик оптического
+  потока (PMW3901).
+- **Пружины и часы:** витые пружины (сжатия и растяжения, настолько жёсткие, насколько позволяют
+  проволока, размер и материал), заводная пружина, которую вы заводите из панели запуска, и спуск
+  часов (маятник или баланс), пускающий механизм на ползуба за такт, каждая деталь которого — реальная
+  форма: палеты маятника бьют по зубьям спускового колеса, а швейцарский рычаг баланса — настоящий
+  рычаг с рубиновыми палетами, вилкой, ограничительными штифтами и импульсным штифтом на ролике
+  баланса, а волосок задаёт такт: в примере «Пружинные часы» есть секундная стрелка. Бруски,
+  пластины и стержни можно сделать гибкими (стальная линейка, PETG-гибка, полоса TPU), а
+  импортированная 3D-модель может быть витой пружиной, спиральной пружиной или гибкой, её проволока
+  и витки вычисляются по модели. Резинки натягиваются между любыми двумя точками и могут стать
+  хлопковой нитью, пряжей или леской (провисают при нажатии, рвутся при слишком сильном растяжении);
+  при перегрузке вещи деформируются или рвутся. В библиотеке **Домашняя физическая лаборатория** есть
+  бытовые вещи реальных размеров и веса для опытов: шарики, шарики для пинг-понга, игрушечная
+  машинка, полая банка и сплошной цилиндр, палочки, скрепки, шайбы и монеты, CD, покрытия трасс,
+  скользящие или цепкие, секундомер, стойки, рамы, пандусы, изогнутые трассы, оси из трубочек для
+  коктейля и тележка.
+- **Магниты и качение:** неодимовые дисковые и блочные магниты и школьный полосовой магнит, настолько
+  сильные, насколько позволяют их размер и марка: они притягиваются или отталкиваются и
+  поворачиваются, чтобы выстроиться, и подбирают сталь (стальные бруски, пластины, стержни и шары, а
+  также детали библиотек, помеченные как сталь), держатся, пока их не потянут сильнее их притяжения.
+  Круглые предметы замедляются при качении, в зависимости от того, по чему катятся: шарик катится
+  метры по дереву, резиновой шине нужен толчок, чтобы продолжать, фетр останавливает шарик на ширине
+  ладони.
+- **Вода:** деталь «Вода» заполняет чашку, коробку или любую полость до запуска, а льющая рука (меню
+  «Вода» или P) наливает ещё во время работы. Она течёт, плещется, лужится и льётся одной гладкой
+  поверхностью, давит на то, что её держит, и толкает то, во что попадает, и выбрасывает брызги при
+  сильном ударе (струя, попадающая в чашку, волна, бьющая в стену). Деталь «Стакан» (любого размера,
+  прозрачный в акриле или стекле) держит её. Пример «Платформа с чашкой» удерживает чашку с водой
+  ровно и в центре с помощью двух сервоприводов и камеры, смотрящей вверх сквозь прозрачную пластину.
+- **Другие жидкости, металлы и порошки:** деталь «Вода» и льющая рука могут быть маслом, мёдом,
+  ртутью, расплавленными металлами (медь, цинк, олово, свинец, алюминий, железо, золото, серебро),
+  песком, содой, известью, солью и многим другим. Несмешивающиеся жидкости плавают друг на друге по
+  плотности (масло на воде, вода на ртути); порошки льются и насыпаются; соль растворяется в воде.
+- **Тепло:** электроплитка, тигельная печь и поддоны или формы. Вещи нагреваются там, где
+  соприкасаются, и излучением, вода выкипает в пар, металлы плавятся и замерзают. Расплавленные
+  металлы смешиваются в сплавы по тому, что в них есть (медь и цинк дают латунь, медь и олово —
+  бронзу), песок с содой и известью плавится в стекло, а металл, налитый в форму, замерзает в твёрдый
+  кусок, который можно поднять (осторожно: рука предупреждает, когда он ещё горячий). Тепло может идти
+  до 100 раз быстрее реального (меню «Вода»), чтобы увидеть результат раньше. Примеры: Латунная
+  плавильня, Кипящая вода, Стекло из песка, Масло, вода и ртуть.
+- **Газы:** то, что кипит, испаряется или сублимируется, становится газом, который движется по тому,
+  насколько он тяжёл рядом с воздухом (пар поднимается, холодный азот и углекислый газ льются вдоль
+  стенда), медленно смешивается по комнате и конденсируется обратно росой или кристаллами на всём
+  достаточно холодном. **Закрытая камера** — прозрачная коробка с крышкой, защёлками и манометром:
+  газ в ней накапливает давление (закон идеального газа, с температурой стенок), и сверх того, что
+  держат защёлки, крышку срывает. Цветные газы видны (фиолетовый йода), а газы реагируют там, где
+  встречаются (аммиак и хлороводород дают белый дым), или в жидкости (сода в уксусе шипит
+  углекислым газом и охлаждает). Пузырьки, поднимающиеся быстрее, чем лопаются, наваливаются пеной,
+  которая лезет из стакана и стекает по нему; средство для посуды делает её долгой (сухой лёд в
+  мыльной воде наваливает пену, полную тумана). Некоторые реакции происходят там, где газ или
+  жидкость касаются твёрдого: пар или вода превращают белый сульфат меди в синий, а углекислый газ
+  делает известковую воду мутной от мела. Новые материалы: сухой лёд, жидкий азот (едет на плёнке
+  собственного газа на тёплой поверхности, эффект Лейденфроста), йод, раствор аммиака, соляная
+  кислота, уксус, сода и средство для посуды. Примеры: Сухой лёд в закрытой коробке, Белый дым из двух
+  жидкостей, Кристаллы йода, Жидкий азот, Сода и уксус, Сухой лёд в мыльной воде.
+- **Давление в любом замкнутом пространстве и горение:** газ, запертый где угодно (чашка с неплотной
+  крышкой, трубка, ствол за шаром, ваша собственная импортированная модель), накапливает давление и
+  давит на то, что его держит: крышку срывает, шар выбрасывает из ствола, и газ вырывается вслед.
+  Толкается только способная двигаться часть (приклеенная крышка — часть чашки). **Чёрный порох**
+  (готовый материал) сгорает в горячий газ и дым, когда что-то его поджигает; **Запал** (детали
+  «Тепло») поджигает то, что вокруг его кончика, по кнопке «Огонь», по таймеру или при 2.5 В и более
+  на его контактах. Пример: Пушка с чёрным порохом.
+- **Детали, остающиеся друг на друге:** лёгкая деталь под тяжёлой (стопка брусков, пластина на двух
+  опорах) больше не тонет в ней медленно по ходу работы.
+- **Штифты:** во время работы удерживайте деталь рукой и нажмите X, чтобы воткнуть в неё штифт в
+  этой точке, в воздух: с одним штифтом она может только вращаться вокруг этой точки, с двумя — только
+  вокруг линии между ними (шарнир), с тремя — держится на месте. X по штифту вынимает его; X над
+  закреплённой деталью (ничего не держа) снимает все её штифты.
+- **Батареи, которые разряжаются:** то, что потрачено за запуск, исчезает к следующему запуску, и они
+  теряют заряд на полке между сессиями (NiMH быстро, литиевые почти нет). Время батареи (настройки
+  проекта) ускоряет это, чтобы наблюдать, как батарея разряжается.
+- **Платы:** Arduino Nano и Mega, ESP8266 (NodeMCU, D1 mini), ESP32, ESP32-S3 и C3, Pico и Pico W.
+  ESP32 общаются через ESP-NOW; библиотека геймпада PS2 управляется геймпадом.
+- **Датчики, которые видят:** расстояние (HC-SR04), тепловизор (AMG8833, с библиотекой Adafruit_AMG88xx),
+  видящий тёплые вещи, и 360-градусный лидар (RPLidar A1, с его библиотекой RPLidar).
+- **Реальные платы:** загрузите скетч на настоящую плату по USB из редактора программы (с помощью
+  arduino-cli, который идёт с Arduino IDE), затем смотрите вживую: то, что печатает реальная плата,
+  показывается в том же мониторе порта (с пометкой `real|`) и в Графике, как и у стенда. **Сохранить
+  для Arduino IDE**: папка скетча с README о том, какую плату выбрать, какие библиотеки установить, и
+  схемой подключения.
+- **Трассы** для испытания робота: пандусы и горки, лестницы, лежачие полицейские, стены, арена,
+  неровная земля, полоса препятствий и трассы-линии.
+- **Измерения** линейкой (M: прилипает к углам, краям и центрам отверстий, а концы остаются на деталях
+  при их движении) и мультиметром (V). **Список деталей**: что купить, с примерными ценами, и схема
+  подключения для печати.
+- **Control API**: ваши собственные программы (Python, тестовые скрипты) управляют стендом по адресу
+  `http://127.0.0.1:7420/` (панель инструментов: API; только этот ПК): запуск, шаг, чтение положения
+  деталей, нажатие их кнопок, чтение порта, загрузка стендов и программ. `GET /` там перечисляет всё.
 
   ```python
   import requests
@@ -189,18 +213,18 @@ It's open source (MIT licence, see [LICENSE](LICENSE)): read it, change it, buil
   requests.post(f"{api}/step", json={"seconds": 2})
   print(requests.get(f"{api}/parts/chassis").json()["pos"])
   ```
-- **Learn**: step-by-step lessons, each ending with what's different on a real bench.
+- **Обучение**: пошаговые уроки, каждый заканчивается тем, что отличается на реальном стенде.
 
-## Questions, bugs, ideas
+## Вопросы, ошибки, идеи
 
-Open an [issue](https://github.com/codeopen0-cpu/bench-workshop/issues): there are forms for a bug
-and for a part you'd like. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+Откройте [issue](https://github.com/Sadm1sh-code/bench-workshop/issues): там есть формы для ошибки и
+для детали, которую вы хотели бы. Хотите помочь? См. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Building it yourself
+## Сборка своими руками
 
-You need [Node.js](https://nodejs.org) 20 or newer, and for the desktop app
-[Rust](https://rustup.rs) and the Microsoft C++ build tools (see Tauri's
-[prerequisites](https://v2.tauri.app/start/prerequisites/)).
+Вам нужен [Node.js](https://nodejs.org) 20 или новее, а для десктопного приложения —
+[Rust](https://rustup.rs) и сборочные инструменты Microsoft C++ (см.
+[требования Tauri](https://v2.tauri.app/start/prerequisites/)).
 
 ```
 npm install
@@ -210,62 +234,63 @@ npm run check      # type-check
 npm run examples   # run every example (the app's and the libraries') and compare with the last good run
 ```
 
-`npm run examples` (tools/check_examples.mjs) opens every example in a hidden Edge or Chromium
-window, runs each for 8 simulated seconds and writes `tools/examples-report.md`: what broke (a
-program that crashed, an error, a part that fell off the bench or tipped over, a board that stopped
-printing) and what changed (a part that went much farther or less far than before). Run it before a
-release; `--update` keeps the run as the new good one (`tools/examples-baseline.json`).
+`npm run examples` (tools/check_examples.mjs) открывает каждый пример в скрытом окне Edge или Chromium,
+запускает каждый на 8 симулированных секунд и пишет `tools/examples-report.md`: что сломалось (упавшая
+программа, ошибка, деталь, упавшая со стенда или опрокинувшаяся, плата, переставшая печатать) и что
+изменилось (деталь, уехавшая гораздо дальше или меньше, чем раньше). Запускайте перед релизом;
+`--update` сохраняет запуск как новый эталон (`tools/examples-baseline.json`).
 
-### Your own installer
+### Свой установщик
 
-`npm run release` builds the installer (`src-tauri/target/release/bundle/nsis`). Installers are
-signed so the app only accepts updates from whoever holds the signing key, which is kept private
-and is not in this repository. For your own builds, make your own key:
+`npm run release` собирает установщик (`src-tauri/target/release/bundle/nsis`). Установщики подписаны,
+чтобы приложение принимало обновления только от владельца ключа подписи, который хранится в тайне и
+отсутствует в этом репозитории. Для своих сборок сделайте свой ключ:
 
 ```
 npx tauri signer generate -w <a private place>/my-bench.key
 ```
 
-then put its public key in `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`), point
-`plugins.updater.endpoints` at your own releases, and build with the environment variables
-`TAURI_SIGNING_PRIVATE_KEY=<path to your key>` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty if it
-has none). Or set `bundle.createUpdaterArtifacts` to `false` to build without updates.
+затем положите его открытый ключ в `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`), направьте
+`plugins.updater.endpoints` на свои релизы и собирайте с переменными окружения
+`TAURI_SIGNING_PRIVATE_KEY=<path to your key>` и `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (пусто, если
+пароля нет). Или установите `bundle.createUpdaterArtifacts` в `false`, чтобы собирать без обновлений.
 
-`node tools/release.mjs "what's new"` publishes a built version as a GitHub release (it uses the
-`gh` CLI's login). Bump `version` in `package.json`, `src-tauri/tauri.conf.json` and
-`src-tauri/Cargo.toml` before each one. Publishing the release starts the Linux build on GitHub
-(`.github/workflows/linux.yml`), which adds the `.deb` and the `.AppImage` to it; it builds the
-source as tagged, so put the source on GitHub before the release.
+`node tools/release.mjs "what's new"` публикует собранную версию как релиз GitHub (использует вход из
+CLI `gh`). Повышайте `version` в `package.json`, `src-tauri/tauri.conf.json` и `src-tauri/Cargo.toml`
+перед каждым релизом. Публикация релиза запускает сборку для Linux на GitHub
+(`.github/workflows/linux.yml`), которая добавляет `.deb` и `.AppImage` к нему; она собирает исходник
+как помеченный тегом, так что положите исходник на GitHub до релиза.
 
-The library list lives in `registry/` (published as its own repository); see `registry/README.md`
-and `registry/GUIDE.md` for making a library.
+Список библиотек живёт в `registry/` (публикуется как отдельный репозиторий); см. `registry/README.md`
+и `registry/GUIDE.md` о создании библиотеки.
 
-## How it's built
+## Как это построено
 
-| Piece | What |
+| Часть | Что |
 |---|---|
-| `src/parts/catalog.ts` | the parts bin: shape, weight, colliders, joints, motors of every part |
-| `src/project.ts` | the project file: parts, what each is glued to, where |
-| `src/sim.ts` | physics: glued parts are merged into single rigid bodies, actuators are joint motors, wires are ropes (`src/cable.ts` draws them as floppy cables with plugs) |
-| `src/glue.ts` | what each glued joint and motor carries every step (and glue giving way) |
-| `src/elec/` | circuits (nets, drives, I2C), what each part does, programmable boards |
-| `src/sketch/` | sketches: the Arduino-style runtime in its own thread, the C++ to JavaScript translator |
-| `src/kit/` | the emulated RP2040 (rp2040js + I2C target mode + pin-level I2C), chip models, KiCad board loading |
-| `src/lib/` | libraries: the format, the sealed worker their code runs in, installing, KiCad and STL import, publishing |
-| `src/ui/` | windows: libraries, part maker, Check, lessons, pin graph, loads, balance, UI size |
-| `src/app.ts` | the app: build and run modes, placing, the grid, grabbing, the inspector, files, undo |
-| `registry/` | the library list: libraries as folders, the safety checker, the pack/check tools |
-| `firmware/rp2040-demo/` | the RP2040 board's demo program (PlatformIO, arduino-pico) |
-| `src-tauri/` | the desktop shell (Tauri 2): window, file dialogs, the boards' little web servers, updates |
+| `src/parts/catalog.ts` | склад деталей: форма, вес, коллайдеры, соединения, моторы каждой детали |
+| `src/project.ts` | файл проекта: детали, к чему каждая приклеена, где |
+| `src/sim.ts` | физика: приклеенные детали сливаются в единые твёрдые тела, приводы — моторы в соединениях, провода — верёвки (`src/cable.ts` рисует их как гибкие кабели со штекерами) |
+| `src/glue.ts` | что несёт каждое клеевое соединение и мотор на каждом шаге (и как клей сдаёт) |
+| `src/elec/` | схемы (сети, драйверы, I2C), что делает каждая деталь, программируемые платы |
+| `src/sketch/` | скетчи: среда выполнения в стиле Arduino в своём потоке, транслятор C++ в JavaScript |
+| `src/kit/` | эмулируемый RP2040 (rp2040js + режим I2C-цели + I2C на уровне контактов), модели чипов, загрузка плат KiCad |
+| `src/lib/` | библиотеки: формат, изолированный воркер, в котором выполняется их код, установка, импорт KiCad и STL, публикация |
+| `src/ui/` | окна: библиотеки, создание деталей, Проверка, уроки, график контактов, нагрузки, баланс, размер интерфейса |
+| `src/app.ts` | приложение: режимы сборки и запуска, размещение, сетка, захват, инспектор, файлы, отмена |
+| `registry/` | список библиотек: библиотеки как папки, проверка безопасности, инструменты упаковки и проверки |
+| `firmware/rp2040-demo/` | демо-программа платы RP2040 (PlatformIO, arduino-pico) |
+| `src-tauri/` | десктопная оболочка (Tauri 2): окно, диалоги файлов, маленькие веб-серверы плат, обновления |
 
-Units throughout are centimetres, grams, seconds and radians.
+Единицы везде — сантиметры, граммы, секунды и радианы.
 
-## Licence
+## Лицензия
 
-MIT: see [LICENSE](LICENSE). It uses three.js (MIT), Rapier (Apache-2.0), rp2040js (MIT), Monaco
-(MIT) and Tauri (MIT / Apache-2.0); the RP2040 demo firmware is built with arduino-pico (LGPL-2.1),
-whose source it is built from is in `firmware/rp2040-demo`. The bundled MicroPython firmware
-(`public/firmware/micropython-rpi-pico-v1.29.0.uf2`, unchanged from micropython.org) is MIT
-licensed: see `public/firmware/MICROPYTHON-LICENSE.txt`. The UNO R4 WiFi's LED matrix pictures come
-from Arduino's Arduino_LED_Matrix library (MIT), and its two fonts from Arduino's ArduinoGraphics
-(MPL-2.0: `src/sketch/ledmatrix-fonts.ts` stays under it); see `tools/vendor/ledmatrix`.
+MIT: см. [LICENSE](LICENSE). Используются three.js (MIT), Rapier (Apache-2.0), rp2040js (MIT), Monaco
+(MIT) и Tauri (MIT / Apache-2.0); демо-прошивка RP2040 собрана с arduino-pico (LGPL-2.1), её исходник
+— в `firmware/rp2040-demo`. Встроенная прошивка MicroPython
+(`public/firmware/micropython-rpi-pico-v1.29.0.uf2`, без изменений с micropython.org) под лицензией
+MIT: см. `public/firmware/MICROPYTHON-LICENSE.txt`. Картинки светодиодной матрицы UNO R4 WiFi взяты из
+библиотеки Arduino_LED_Matrix (MIT), а её два шрифта — из ArduinoGraphics (MPL-2.0:
+`src/sketch/ledmatrix-fonts.ts` остаётся под ней); см. `tools/vendor/ledmatrix`.
+Русская локализация: Copyright (c) 2026 Sadm1sh-code (на основе Bench Workshop, MIT).
